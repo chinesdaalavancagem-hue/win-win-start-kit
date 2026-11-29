@@ -17,6 +17,24 @@ describe("mesma conta de aporte no card e no caixa", () => {
     const r = calcAporteFracionado({ margem: 0, stopoutPct: 50, custoDia: 100, bonusPct: 50, bonusCap: 10, bancaIntegral: 100 });
     expect(r.proprio).toBe(aporteMinimoComBonus(100, 50, 10));
   });
+
+  it("preserva o bônus nos dias de avaliação e volta a considerá-lo na financiada", async () => {
+    const { projetarAportesFuturos } = await import("@/lib/platform/engine");
+    const base = {
+      necessidades: [1000, 1000], perdas: [200, 200], indiceAtual: 0,
+      saldoReal: 300, bonusAtual: 500, bonusPct: 100, bonusCapRestante: 3000,
+      preservarBonusNaAvaliacao: true, diasAvaliacao: 1,
+    };
+    const [avaliacao, financiada] = projetarAportesFuturos(base);
+    expect(avaliacao.deposito).toBe(700);
+    expect(avaliacao.bonusGanho).toBe(0);
+    // Após a perda de avaliação, os US$ 500 de bônus continuam intactos.
+    expect(financiada.bonusAntes).toBe(500);
+    // Na financiada, o bônus passa a compor a cobertura e o depósito recebe bônus.
+    expect(financiada.deposito).toBe(0);
+    expect(financiada.bonusGanho).toBe(0);
+  });
+
   it("nunca projeta depósito negativo no ciclo com saldo inicial zero", () => {
     const a = defaultState().assets.ouro;
     const plano = calcCaixaCiclo(a, "ouro", 100);
