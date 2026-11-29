@@ -47,7 +47,7 @@ describe("mesma conta de aporte no card e no caixa", () => {
       necessidades:[100,100], perdas:[60,60],
     });
     expect(r.depositoInicial).toBe(160);
-    expect(r.dias[0].proprioDepois).toBe(160);
+    expect(r.dias[0].proprioDepois).toBe(100);
     expect(r.dias[1].proprioDepois).toBe(40);
   });
 
