@@ -999,6 +999,7 @@ export function aporteMinimoComBonus(falta: number, bonusPct: number, espacoBonu
 export function projetarAportesFuturos(o: {
   necessidades: number[]; perdas: number[]; indiceAtual: number;
   saldoReal: number; bonusAtual: number; bonusPct: number; bonusCapRestante: number;
+  preservarBonusNaAvaliacao?: boolean; diasAvaliacao?: number;
 }) {
   let proprio = Math.max(0, o.saldoReal || 0);
   let bonus = Math.max(0, o.bonusAtual || 0);
@@ -1008,14 +1009,22 @@ export function projetarAportesFuturos(o: {
     const proprioAntes = proprio, bonusAntes = bonus;
     const saldoAntes = proprioAntes + bonusAntes;
     if (indice < o.indiceAtual) return { proprioAntes, bonusAntes, saldoAntes, deposito: 0, bonusGanho: 0 };
-    const falta = Math.max(0, necessario - saldoAntes);
-    const deposito = aporteMinimoComBonus(falta, o.bonusPct, capRestante);
-    const bonusGanho = Math.min(deposito * taxa, capRestante);
+    // Na avaliação, o bônus existente fica reservado: a cobertura e as perdas
+    // desse dia são suportadas exclusivamente pelo saldo próprio.
+    const somenteProprio = o.preservarBonusNaAvaliacao === true && indice < (o.diasAvaliacao ?? 0);
+    const falta = Math.max(0, necessario - (somenteProprio ? proprioAntes : saldoAntes));
+    const deposito = somenteProprio ? falta : aporteMinimoComBonus(falta, o.bonusPct, capRestante);
+    const bonusGanho = somenteProprio ? 0 : Math.min(deposito * taxa, capRestante);
     capRestante = Math.max(0, capRestante - bonusGanho);
     const perda = Math.max(0, o.perdas[indice] || 0);
-    const restante = Math.max(0, perda - (proprio + deposito));
-    proprio = Math.max(0, proprio + deposito - perda);
-    bonus = Math.max(0, bonus + bonusGanho - restante);
+    if (somenteProprio) {
+      proprio = Math.max(0, proprio + deposito - perda);
+      // Não debita nem o bônus já existente nem concede bônus novo na avaliação.
+    } else {
+      const restante = Math.max(0, perda - (proprio + deposito));
+      proprio = Math.max(0, proprio + deposito - perda);
+      bonus = Math.max(0, bonus + bonusGanho - restante);
+    }
     return { proprioAntes, bonusAntes, saldoAntes, deposito, bonusGanho };
   });
 }
