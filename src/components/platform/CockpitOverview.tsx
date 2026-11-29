@@ -26,6 +26,8 @@ export function CockpitOverview({ asset, assetKey, mesa, avaliacaoDias, currentI
   onBrokerChange: (broker: "manual" | "hfm" | "fot" | "outra") => void;
   onSpreadChange: (pontos: number) => void;
   onAdjustAll: (alvo: number) => string | null;
+  bonusSomenteFinanciada: boolean;
+  onBonusSomenteFinanciadaChange: (enabled: boolean) => void;
 }) {
   const [draft, setDraft] = useState<Day>(() => ({ ...current.d }));
   const [repeat, setRepeat] = useState(false);
