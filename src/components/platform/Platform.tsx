@@ -1721,6 +1721,7 @@ function SimuladorConsolidado({ bancas, estadoAtivo, bancaAtivaId, ativoAtual, b
   );
   const [margemObservada, setMargemObservada] = useState("");
   const [folgaEstresse, setFolgaEstresse] = useState("20");
+  const [recolhido, setRecolhido] = useState(false);
   const ativosPorBanca: Record<string, AssetKey | undefined> = {};
   for (const banca of bancas) {
     const ativo = escolhas[banca.id];
@@ -1735,7 +1736,14 @@ function SimuladorConsolidado({ bancas, estadoAtivo, bancaAtivaId, ativoAtual, b
   });
   return (
     <section className="rounded-xl border border-amber-700/40 bg-[#101a29] p-4">
-      <h3 className="text-sm font-bold text-amber-100">Simulador de bancas simultâneas</h3>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-sm font-bold text-amber-100">Simulador de bancas simultâneas</h3>
+        <button type="button" aria-expanded={!recolhido} onClick={() => setRecolhido((v) => !v)} className="inline-flex items-center gap-2 rounded-lg border border-cyan-800 bg-[#081321] px-3 py-2 text-xs font-semibold text-cyan-200 transition-colors hover:border-cyan-500 hover:bg-cyan-950/50">
+          {recolhido ? "Expandir informações" : "Recolher informações"}
+          {recolhido ? <ChevronRight aria-hidden="true" className="size-4" /> : <ChevronRight aria-hidden="true" className="size-4 rotate-90" />}
+        </button>
+      </div>
+      {!recolhido && <>
       <p className="mt-1 text-xs leading-relaxed text-slate-400">Selecione manualmente os dias que pretende operar ao mesmo tempo, inclusive em outras mesas. A plataforma não detecta posições abertas no MT5. O saldo Forex é descontado uma única vez.</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         {bancas.map((b) => (
@@ -1775,6 +1783,7 @@ function SimuladorConsolidado({ bancas, estadoAtivo, bancaAtivaId, ativoAtual, b
         <p className="mt-2 text-[11px] text-slate-400">Este cenário não é uma exigência oficial da corretora e não substitui a conferência da margem livre no MT5.</p>
       </div>
       <p className="mt-3 text-xs text-slate-400">Posições simuladas: {cenario.linhas.length}. Os valores pressupõem que todas as posições selecionadas estejam simultaneamente expostas à perda planejada. *Bônus futuro é hipotético e depende das condições reais da corretora; não é garantia de margem disponível. Não abrir operações somente com base nesta simulação.</p>
+      </>}
     </section>
   );
 }
