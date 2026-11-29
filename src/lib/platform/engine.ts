@@ -1114,6 +1114,91 @@ export function calcCaixaCiclo(a: Asset, key: AssetKey, bonusPct: number, inicio
 }
 
 
+export interface AporteUnicoDia {
+  dia: number; necessario: number; saldoAntes: number; proprioAntes: number;
+  bonusAntes: number; perda: number; perdaPropria: number; perdaBonus: number;
+  proprioDepois: number; bonusDepois: number;
+}
+/**
+ * Encontra o menor depósito próprio feito antes do primeiro dia que mantém
+ * a cobertura de todo o ciclo sem novos depósitos. O bônus do depósito único
+ * é creditado no início, respeita o teto e fica bloqueado durante a avaliação
+ * quando essa opção está ativa.
+ */
+export function calcAporteUnicoCiclo(
+  a: Asset,
+  key: AssetKey,
+  bonusPct: number,
+  inicio?: { proprio: number; bonus: number; bonusUtilizado: number },
+  projecao?: { necessidades: number[]; perdas: number[] },
+  indiceAtual = 0,
+) {
+  const p = Math.max(0, bonusPct || 0) / 100;
+  const cap = Number.isFinite(a.bonus.bonusCap) ? Math.max(0, a.bonus.bonusCap) : 0;
+  const proprioInicial = Math.max(0, inicio?.proprio ?? 0);
+  const bonusInicial = Math.max(0, inicio?.bonus ?? 0);
+  const espacoBonus = Math.max(0, cap - (inicio?.bonusUtilizado ?? 0));
+  const necessidades = a.days.map((d, i) => projecao?.necessidades[i] ??
+    (a.params.marginPerLot || 0) * d.lotes * (1 + Math.max(0, a.params.stopoutPct || 0) / 100) +
+      Math.max(0, computeAssetCalcs(a, key)[i]?.custoSePassar ?? 0));
+  const perdas = a.days.map((_, i) => Math.max(0, projecao?.perdas[i] ??
+    computeAssetCalcs(a, key)[i]?.custoSePassar ?? 0));
+  const simular = (deposito: number) => {
+    let proprio = proprioInicial + deposito;
+    const bonusGanho = Math.min(deposito * p, espacoBonus);
+    let bonus = bonusInicial + bonusGanho;
+    let perdaPropriaTotal = 0, perdaBonusTotal = 0;
+    const dias: AporteUnicoDia[] = [];
+    for (let i = 0; i < a.days.length; i++) {
+      const proprioAntes = proprio, bonusAntes = bonus;
+      const necessario = necessidades[i] ?? 0;
+      if (i < indiceAtual) {
+        dias.push({dia:i+1, necessario, saldoAntes:proprio+bonus, proprioAntes, bonusAntes,
+          perda:0, perdaPropria:0, perdaBonus:0, proprioDepois:proprio, bonusDepois:bonus});
+        continue;
+      }
+      const bonusBloqueado = a.bonusSomenteFinanciada === true && i < diasAvaliacaoAtivo(a, key);
+      const disponivel = proprio + (bonusBloqueado ? 0 : bonus);
+      if (disponivel + 0.000001 < necessario) return {viavel:false, bonusGanho, dias};
+      const perda = perdas[i] ?? 0;
+      const perdaPropria = Math.min(perda, proprio);
+      const perdaBonus = bonusBloqueado ? 0 : Math.min(Math.max(0, perda - perdaPropria), bonus);
+      proprio = Math.max(0, proprio - perdaPropria);
+      bonus = Math.max(0, bonus - perdaBonus);
+      perdaPropriaTotal += perdaPropria;
+      perdaBonusTotal += perdaBonus;
+      dias.push({dia:i+1, necessario, saldoAntes:proprioAntes+bonusAntes, proprioAntes, bonusAntes,
+        perda, perdaPropria, perdaBonus, proprioDepois:proprio, bonusDepois:bonus});
+    }
+    return {viavel:true, bonusGanho, dias, perdaPropriaTotal, perdaBonusTotal,
+      proprioRestante:proprio, bonusRestante:bonus};
+  };
+  let minimo = 0, maximo = 1;
+  while (!simular(maximo).viavel && maximo < 1_000_000_000) maximo *= 2;
+  for (let i = 0; i < 60; i++) {
+    const meio = (minimo + maximo) / 2;
+    if (simular(meio).viavel) maximo = meio;
+    else minimo = meio;
+  }
+  const depositoInicial = Math.ceil(maximo * 100) / 100;
+  const resultado = simular(depositoInicial);
+  const taxa = a.params.taxa || 0;
+  return {
+    viavel: resultado.viavel,
+    depositoInicial,
+    bonusGanho: resultado.bonusGanho,
+    totalPerda: perdas.slice(indiceAtual).reduce((s, v) => s + v, 0),
+    perdaPropriaTotal: resultado.perdaPropriaTotal,
+    perdaBonusTotal: resultado.perdaBonusTotal,
+    proprioRecuperavel: resultado.proprioRestante,
+    bonusRestante: resultado.bonusRestante,
+    caixaMaximo: taxa + depositoInicial,
+    taxa,
+    dias: resultado.dias,
+  };
+}
+
+
 /** Continuidade apenas calculada: não grava saldo, bônus, histórico ou depósitos reais. */
 export function simularSaque2(s: State, bonusPct = percentualBonus(s.assets.saque2.bonus), operacao?: {indice: number; custo: number; resultadoMesa: number}) {
   s = structuredClone(s);
