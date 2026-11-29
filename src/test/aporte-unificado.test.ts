@@ -69,6 +69,22 @@ describe("mesma conta de aporte no card e no caixa", () => {
     expect(r.dias[1].perdaBonus).toBe(50);
   });
 
+  it("não concede bônus a aporte único feito no meio da avaliação quando a preservação está ativa", async () => {
+    const { calcAporteUnicoCiclo } = await import("@/lib/platform/engine");
+    const a = defaultState().assets.ouro;
+    a.days = [{mnq:1,lotes:0,meta:100},{mnq:1,lotes:0,meta:100}];
+    a.params.marginPerLot = 0;
+    a.params.stopoutPct = 0;
+    a.bonus.bonusCap = 100;
+    a.bonusSomenteFinanciada = true;
+    a.avaliacaoPorMesa = {[a.mesaFuturos ?? "tradefive"]:2};
+    const r = calcAporteUnicoCiclo(a, "ouro", 100, undefined, {
+      necessidades:[100,100], perdas:[0,0],
+    }, 1);
+    expect(r.depositoInicial).toBe(100);
+    expect(r.bonusGanho).toBe(0);
+  });
+
   it("nunca projeta depósito negativo no ciclo com saldo inicial zero", () => {
     const a = defaultState().assets.ouro;
     const plano = calcCaixaCiclo(a, "ouro", 100);
