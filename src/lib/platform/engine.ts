@@ -1145,7 +1145,7 @@ export function calcAporteUnicoCiclo(
     computeAssetCalcs(a, key)[i]?.custoSePassar ?? 0));
   const simular = (deposito: number) => {
     let proprio = proprioInicial + deposito;
-    const bonusGanho = Math.min(deposito * p, espacoBonus);
+    // Um aporte único feito antes do D1 pode receber o bônus imediatamente, que fica reservado na avaliação.\n    // Se o ciclo já está em andamento, um novo aporte durante a avaliação segue a regra do aporte recorrente: não gera bônus.\n    const bonusBloqueadoNoInicio = a.bonusSomenteFinanciada === true && indiceAtual > 0 && indiceAtual < diasAvaliacaoAtivo(a, key);\n    const bonusGanho = bonusBloqueadoNoInicio ? 0 : Math.min(deposito * p, espacoBonus);
     let bonus = bonusInicial + bonusGanho;
     let perdaPropriaTotal = 0, perdaBonusTotal = 0;
     const dias: AporteUnicoDia[] = [];
