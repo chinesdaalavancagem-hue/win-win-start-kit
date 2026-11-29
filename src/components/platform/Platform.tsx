@@ -16,7 +16,7 @@ import { applyOfficialParams, buildOfficialParams, isOfficialParams } from "@/li
 import { applyPreset, capturePreset, isStrategyPreset, PRESET_LABELS, type PresetSlot } from "@/lib/platform/presets";
 import {
   type AssetKey, type State, type TabKey, type Asset, type MesaFuturos, MESAS_FUTUROS, nomeMesa, diasAvaliacaoAtivo, diasAvaliacaoGold, limitesTradeify, limitesTopstep, limitesVest, adicionarDiaGold, removerDiaGold, aplicarParametrosDia,
-  alavancagemVest, maxAlavancagemVest, margemVest, exposicaoVestUsd, contratosMgcEquivalentesVest, definirParametroVest, percentualSplit, definirSplit, percentualBonus, podeReverterDeposito, reverterDeposito, taxasMesaDia, metaLiquidaDia, projetarPrimeiroPayout, simularSaque2, aplicarDeposito, aplicarSaque, projetarAportesFuturos, conciliarCreditoForex, calcAporteFracionado, calcCaixaCiclo, clampDayIndex, computeAssetCalcs, defaultState, fmt, fmtSigned, handleProfit, handleStop,
+  alavancagemVest, maxAlavancagemVest, margemVest, exposicaoVestUsd, contratosMgcEquivalentesVest, definirParametroVest, percentualSplit, definirSplit, percentualBonus, podeReverterDeposito, reverterDeposito, taxasMesaDia, metaLiquidaDia, projetarPrimeiroPayout, simularSaque2, aplicarDeposito, aplicarSaque, projetarAportesFuturos, calcAporteUnicoCiclo, conciliarCreditoForex, calcAporteFracionado, calcCaixaCiclo, clampDayIndex, computeAssetCalcs, defaultState, fmt, fmtSigned, handleProfit, handleStop,
   ajustarLotesParaLucro, historicoTotals, isValidState, normalizeState, sincronizarParametros, definirAlavancagem, parseNum, parseValorFinanceiro, parseResultadoCfd, custosReaisCiclo, podeDesfazerUltimaOperacao, projetarZeragemBonus, reiniciarCicloBonus, resetBonus, tipoLabel, undoLast,
 } from "@/lib/platform/engine";
 
@@ -1783,6 +1783,12 @@ function CaixaPanel({ asset, state, bancasGlobais, bancaAtivaId, assetKey, bonus
   if (!asset.days.length) return <p className="text-muted-foreground">Cadastre os dias do ciclo em Parâmetros para ver o caixa.</p>;
   const continuidade = assetKey === "saque2" ? simularSaque2(state, parseNum(bonusPct)) : null;
   const r = continuidade?.segundo ?? calcCaixaCiclo(asset, assetKey, parseNum(bonusPct));
+  const aporteUnico = calcAporteUnicoCiclo(
+    asset, assetKey, parseNum(bonusPct),
+    continuidade ? { proprio: continuidade.forexProprioInicial, bonus: continuidade.forexBonusInicial, bonusUtilizado: continuidade.bonusUtilizado } : undefined,
+    { necessidades: r.dias.map(d => d.necessario), perdas: r.dias.map(d => d.perda) },
+    continuidade ? asset.attempt.currentDayIndex : 0,
+  );
   const items: [string, number, string, string][] = [
     ["Caixa próprio máximo disponível", r.caixaMaximo, "text-cyan-300", "Taxa da mesa + todos os depósitos próprios do cenário"],
     ["Total depositado no CFD", r.totalDepositado, "text-slate-100", "Garantia operacional; não significa perda total"],
@@ -1831,6 +1837,53 @@ function CaixaPanel({ asset, state, bancasGlobais, bancaAtivaId, assetKey, bonus
           </article>
         ))}
       </div>
+
+      <section className="rounded-xl border border-emerald-700/35 bg-[#091a22] p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold text-emerald-200">Comparação: aporte recorrente × aporte único</h3>
+            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-400">O aporte único é calculado como o menor depósito próprio feito antes do primeiro dia, suficiente para cobrir todos os dias restantes sem novos depósitos. O bônus é creditado uma vez, respeitando o teto e a regra de preservação durante a avaliação.</p>
+          </div>
+          <span className="rounded-full border border-emerald-700/50 bg-emerald-950/40 px-3 py-1 text-[11px] text-emerald-200">Simulação comparativa</span>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <article className="rounded-lg border border-cyan-900/70 bg-[#071321] p-3">
+            <p className="text-xs text-slate-400">Aporte recorrente (modelo atual)</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-cyan-200">{money(r.totalDepositado)}</p>
+            <p className="mt-1 text-[11px] text-slate-500">Soma dos depósitos próprios feitos ao longo dos dias.</p>
+          </article>
+          <article className="rounded-lg border border-emerald-700/50 bg-[#071a1b] p-3">
+            <p className="text-xs text-slate-400">Aporte único inicial</p>
+            <p className="mt-1 font-mono text-2xl font-bold text-emerald-200">{money(aporteUnico.depositoInicial)}</p>
+            <p className="mt-1 text-[11px] text-slate-500">Um depósito antes do ciclo, sem reforços posteriores.</p>
+          </article>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div><p className="text-[11px] text-slate-400">Diferença no dinheiro próprio</p><p className={cn("font-mono text-lg font-bold", r.totalDepositado > aporteUnico.depositoInicial ? "text-emerald-300" : "text-slate-100")}>{money(r.totalDepositado - aporteUnico.depositoInicial)}</p></div>
+          <div><p className="text-[11px] text-slate-400">Bônus do aporte único</p><p className="font-mono text-lg font-bold text-amber-200">{money(aporteUnico.bonusGanho)}</p></div>
+          <div><p className="text-[11px] text-slate-400">Perda própria no cenário único</p><p className="font-mono text-lg font-bold text-rose-200">{money(aporteUnico.perdaPropriaTotal)}</p></div>
+          <div><p className="text-[11px] text-slate-400">Saldo próprio recuperável</p><p className="font-mono text-lg font-bold text-emerald-200">{money(aporteUnico.proprioRecuperavel)}</p></div>
+        </div>
+        <div className="mt-4 overflow-x-auto rounded-lg border border-cyan-950/80">
+          <table className="w-full min-w-[650px] text-xs">
+            <thead className="bg-[#081727] text-left text-[11px] uppercase text-blue-100/55">
+              <tr>{["Dia", "Saldo próprio antes", "Bônus antes", "Necessário CFD", "Perda do dia", "Saldo próprio depois", "Bônus depois"].map(h => <th key={h} className="whitespace-nowrap px-3 py-2.5">{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {aporteUnico.dias.map(d => <tr key={d.dia} className="border-t border-cyan-950/70 text-slate-200/85">
+                <td className="whitespace-nowrap px-3 py-2.5 font-semibold text-cyan-300">{rotuloDia(asset, assetKey, d.dia - 1)}</td>
+                <td className="whitespace-nowrap px-3 py-2.5 font-mono">{money(d.proprioAntes)}</td>
+                <td className="whitespace-nowrap px-3 py-2.5 font-mono text-amber-200">{money(d.bonusAntes)}</td>
+                <td className="whitespace-nowrap px-3 py-2.5 font-mono">{money(d.necessario)}</td>
+                <td className="whitespace-nowrap px-3 py-2.5 font-mono text-rose-300">{money(d.perda)}</td>
+                <td className="whitespace-nowrap px-3 py-2.5 font-mono">{money(d.proprioDepois)}</td>
+                <td className="whitespace-nowrap px-3 py-2.5 font-mono text-amber-200">{money(d.bonusDepois)}</td>
+              </tr>)}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 text-[11px] leading-relaxed text-slate-500">A diferença compara somente o dinheiro próprio depositado; a taxa da mesa é igual nos dois cenários. O aporte único exige deixar o valor todo disponível desde o início. A simulação não altera saldo, bônus ou histórico reais.</p>
+      </section>
 
       {bancasGlobais && bancasGlobais.length > 0 && <SimuladorConsolidado key={assetKey} bancas={bancasGlobais} estadoAtivo={state} bancaAtivaId={bancaAtivaId} ativoAtual={assetKey} bonusPct={parseNum(bonusPct)} />}
 
