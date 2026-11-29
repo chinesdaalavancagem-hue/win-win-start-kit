@@ -1783,8 +1783,11 @@ function CaixaPanel({ asset, state, bancasGlobais, bancaAtivaId, assetKey, bonus
   if (!asset.days.length) return <p className="text-muted-foreground">Cadastre os dias do ciclo em Parâmetros para ver o caixa.</p>;
   const continuidade = assetKey === "saque2" ? simularSaque2(state, parseNum(bonusPct)) : null;
   const r = continuidade?.segundo ?? calcCaixaCiclo(asset, assetKey, parseNum(bonusPct));
+  const assetParaAporteUnico = assetKey === "saque2"
+    ? { ...asset, bonus: { ...asset.bonus, bonusCap: r.bonusCap } }
+    : asset;
   const aporteUnico = calcAporteUnicoCiclo(
-    asset, assetKey, parseNum(bonusPct),
+    assetParaAporteUnico, assetKey, parseNum(bonusPct),
     continuidade ? { proprio: continuidade.forexProprioInicial, bonus: continuidade.forexBonusInicial, bonusUtilizado: continuidade.bonusUtilizado } : undefined,
     { necessidades: r.dias.map(d => d.necessario), perdas: r.dias.map(d => d.perda) },
     continuidade ? asset.attempt.currentDayIndex : 0,
