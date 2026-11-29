@@ -482,6 +482,8 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
     bonusAtual: forexBonus,
     bonusPct: parseNum(bonusPct),
     bonusCapRestante: Math.max(0, (bonusControle.bonusCap || 0) - (bonusControle.bonusGanhoTotal || 0)),
+    preservarBonusNaAvaliacao: asset.bonusSomenteFinanciada === true,
+    diasAvaliacao: diasAvaliacaoAtivo(asset, assetKey),
   });
   const rows = asset.days.map((d, i) => {
     const c = calcs[i]!;
