@@ -46,9 +46,9 @@ describe("mesma conta de aporte no card e no caixa", () => {
     const r = calcAporteUnicoCiclo(a, "ouro", 0, undefined, {
       necessidades:[100,100], perdas:[60,60],
     });
-    expect(r.depositoInicial).toBe(220);
+    expect(r.depositoInicial).toBe(160);
     expect(r.dias[0].proprioDepois).toBe(160);
-    expect(r.dias[1].proprioDepois).toBe(100);
+    expect(r.dias[1].proprioDepois).toBe(40);
   });
 
   it("considera o bônus único, o teto e o bloqueio durante a avaliação", async () => {
@@ -61,7 +61,7 @@ describe("mesma conta de aporte no card e no caixa", () => {
     a.bonusSomenteFinanciada = true;
     a.avaliacaoPorMesa = {[a.mesaFuturos ?? "tradefive"]:1};
     const r = calcAporteUnicoCiclo(a, "ouro", 100, undefined, {
-      necessidades:[100,100], perdas:[50,50],
+      necessidades:[100,100], perdas:[50,100],
     });
     expect(r.depositoInicial).toBe(100);
     expect(r.bonusGanho).toBe(100);
