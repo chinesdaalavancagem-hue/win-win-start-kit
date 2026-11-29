@@ -718,6 +718,8 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
             })}
             canEdit={isAdmin}
             onBrokerChange={corretora => mutate(s => { s.assets[assetKey].params.corretoraCfd = corretora; })}
+            bonusSomenteFinanciada={asset.bonusSomenteFinanciada === true}
+            onBonusSomenteFinanciadaChange={enabled => mutate(s => { s.assets[assetKey].bonusSomenteFinanciada = enabled; })}
             onSpreadChange={pontos => mutate(s => { s.assets[assetKey].params.spreadPontosCfd = pontos; })}
             onAdjustAll={alvo => {
               const calculado = ajustarLotesParaLucro(asset, assetKey, alvo, custosReaisPorDia);
