@@ -35,6 +35,40 @@ describe("mesma conta de aporte no card e no caixa", () => {
     expect(financiada.bonusGanho).toBe(150);
   });
 
+
+  it("calcula o menor aporte único para atravessar todos os dias sem novos depósitos", async () => {
+    const { calcAporteUnicoCiclo } = await import("@/lib/platform/engine");
+    const a = defaultState().assets.ouro;
+    a.days = [{mnq:1,lotes:0,meta:100},{mnq:1,lotes:0,meta:100}];
+    a.params.marginPerLot = 0;
+    a.params.stopoutPct = 0;
+    a.bonus.bonusCap = 0;
+    const r = calcAporteUnicoCiclo(a, "ouro", 0, undefined, {
+      necessidades:[100,100], perdas:[60,60],
+    });
+    expect(r.depositoInicial).toBe(220);
+    expect(r.dias[0].proprioDepois).toBe(160);
+    expect(r.dias[1].proprioDepois).toBe(100);
+  });
+
+  it("considera o bônus único, o teto e o bloqueio durante a avaliação", async () => {
+    const { calcAporteUnicoCiclo } = await import("@/lib/platform/engine");
+    const a = defaultState().assets.ouro;
+    a.days = [{mnq:1,lotes:0,meta:100},{mnq:1,lotes:0,meta:100}];
+    a.params.marginPerLot = 0;
+    a.params.stopoutPct = 0;
+    a.bonus.bonusCap = 100;
+    a.bonusSomenteFinanciada = true;
+    a.avaliacaoPorMesa = {[a.mesaFuturos ?? "tradefive"]:1};
+    const r = calcAporteUnicoCiclo(a, "ouro", 100, undefined, {
+      necessidades:[100,100], perdas:[50,50],
+    });
+    expect(r.depositoInicial).toBe(100);
+    expect(r.bonusGanho).toBe(100);
+    expect(r.dias[0].perdaBonus).toBe(0);
+    expect(r.dias[1].perdaBonus).toBe(50);
+  });
+
   it("nunca projeta depósito negativo no ciclo com saldo inicial zero", () => {
     const a = defaultState().assets.ouro;
     const plano = calcCaixaCiclo(a, "ouro", 100);
