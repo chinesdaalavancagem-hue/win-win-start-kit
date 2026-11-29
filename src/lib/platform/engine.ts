@@ -1073,10 +1073,11 @@ export function calcCaixaCiclo(a: Asset, key: AssetKey, bonusPct: number, inicio
         perdaPropria: 0, perdaBonus: 0, proprioRestante: proprioAntes,
         bonusRestante: bonusAntes, caixaAcumulado: taxa + depositado };
     }
-    const falta = Math.max(0, necessario - saldoAntes);
+    const somenteFinanciada = a.bonusSomenteFinanciada === true && i < diasAvaliacaoAtivo(a, key);
+    const falta = Math.max(0, necessario - (somenteFinanciada ? proprioAntes : saldoAntes));
     const espaco = Math.max(0, cap - (inicio?.bonusUtilizado ?? 0) - bonusTotal);
-    const deposito = aporteMinimoComBonus(falta, bonusPct, espaco);
-    const bonusGanho = Math.min(deposito * p, espaco);
+    const deposito = somenteFinanciada ? falta : aporteMinimoComBonus(falta, bonusPct, espaco);
+    const bonusGanho = somenteFinanciada ? 0 : Math.min(deposito * p, espaco);
     proprio += deposito; bonus += bonusGanho; bonusTotal += bonusGanho; depositado += deposito;
     const proprioDisponivel = proprioAntes + deposito;
     const bonusDisponivel = bonusAntes + bonusGanho;
@@ -1089,7 +1090,7 @@ export function calcCaixaCiclo(a: Asset, key: AssetKey, bonusPct: number, inicio
       ? Math.min(proprioDisponivel, folgaTotal / (1 + bonusDisponivel / proprioDisponivel))
       : 0;
     const deProprio = Math.min(perda, proprio);
-    const deBonus = Math.min(Math.max(0, perda - deProprio), bonus);
+    const deBonus = somenteFinanciada ? 0 : Math.min(Math.max(0, perda - deProprio), bonus);
     perdaPropriaTotal += deProprio;
     perdaBonusTotal += deBonus;
     proprio -= deProprio;
