@@ -10,7 +10,7 @@ type DayOverview = {
   caixaDia?: { deposito: number } | undefined;
 };
 
-export function CockpitOverview({ asset, assetKey, mesa, avaliacaoDias, currentIndex, current, days, selectedIndex, onSelectDay, onSettle, onApply, canEdit, onBrokerChange, onSpreadChange, onAdjustAll }: {
+export function CockpitOverview({ asset, assetKey, mesa, avaliacaoDias, currentIndex, current, days, selectedIndex, onSelectDay, onSettle, onApply, canEdit, onBrokerChange, onSpreadChange, onAdjustAll, bonusSomenteFinanciada, onBonusSomenteFinanciadaChange }: {
   asset: Asset;
   assetKey: AssetKey;
   mesa: MesaFuturos;
@@ -65,7 +65,7 @@ export function CockpitOverview({ asset, assetKey, mesa, avaliacaoDias, currentI
           <div><h3 className="text-sm font-bold text-cyan-100">Ajustar todos os lotes CFD</h3><p className="mt-1 text-xs text-slate-400">Configure o spread efetivo; calcule os lotes para atingir o lucro por reprovação, incluindo a taxa da mesa e os custos anteriores.</p></div>
           <span className="rounded-lg border border-amber-700/40 px-2 py-1 text-[10px] text-amber-200">Simulação · não executa ordens</span>
         </div>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_auto] xl:items-end">
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-cyan-900/70 bg-[#061321]/70 px-3 py-2">\n          <span className="text-xs text-slate-300">Preservar bônus durante a avaliação</span>\n          <button type="button" aria-pressed={bonusSomenteFinanciada} disabled={!canEdit} onClick={() => onBonusSomenteFinanciadaChange(!bonusSomenteFinanciada)} className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors disabled:opacity-50 ${bonusSomenteFinanciada ? "border-emerald-500/60 bg-emerald-950/60 text-emerald-200" : "border-slate-600 bg-slate-900 text-slate-300"}`}>{bonusSomenteFinanciada ? "Ativado" : "Desativado"}</button>\n        </div>\n        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_auto] xl:items-end">
           <div className="text-xs text-slate-300">Corretora CFD
             <div aria-label="Corretora CFD" className="mt-1.5 block w-full rounded-lg border border-[#214766] bg-[#061321] px-3 py-2.5 text-sm text-slate-100">Corretora CFD</div>
           </div>
