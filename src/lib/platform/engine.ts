@@ -1145,7 +1145,9 @@ export function calcAporteUnicoCiclo(
     computeAssetCalcs(a, key)[i]?.custoSePassar ?? 0));
   const simular = (deposito: number) => {
     let proprio = proprioInicial + deposito;
-    const bonusGanho = a.bonusSomenteFinanciada === true && indiceAtual > 0 && indiceAtual < diasAvaliacaoAtivo(a, key)\n      ? 0\n      : Math.min(deposito * p, espacoBonus);
+    const bonusGanho = a.bonusSomenteFinanciada === true && indiceAtual > 0 && indiceAtual < diasAvaliacaoAtivo(a, key)
+      ? 0
+      : Math.min(deposito * p, espacoBonus);
     let bonus = bonusInicial + bonusGanho;
     let perdaPropriaTotal = 0, perdaBonusTotal = 0;
     const dias: AporteUnicoDia[] = [];
