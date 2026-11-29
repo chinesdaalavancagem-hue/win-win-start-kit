@@ -98,7 +98,7 @@ export const MESAS_FUTUROS: Record<MesaFuturos, { nome: string; consistencia: nu
   vest: { nome: "Vest Markets · 10K 1-Step", consistencia: 0, consistenciaFinanciada: 0, avaliacao: 1, payout: 1 },
   topstep: { nome: "Topstep", consistencia: 55, consistenciaFinanciada: 40, avaliacao: 2, payout: 5 },
 };
-export interface Asset { vestVersion?: 1; mesaConfig?: MesaPersonalizada; params: Params; days: Day[]; attempt: Attempt; bonus: Bonus; mesaFuturos?: MesaFuturos; diasPorMesa?: Partial<Record<MesaFuturos, Day[]>>; avaliacaoPorMesa?: Partial<Record<MesaFuturos, number>> }
+export interface Asset { bonusSomenteFinanciada?: boolean; vestVersion?: 1; mesaConfig?: MesaPersonalizada; params: Params; days: Day[]; attempt: Attempt; bonus: Bonus; mesaFuturos?: MesaFuturos; diasPorMesa?: Partial<Record<MesaFuturos, Day[]>>; avaliacaoPorMesa?: Partial<Record<MesaFuturos, number>> }
 export interface ContinuacaoSaque {
   origem: "ouro" | "nasdaq"; numero: number;
   saldoAntes: number; saldoDepois: number; bruto: number; liquido: number;
@@ -768,7 +768,10 @@ export function handleProfit(s: State, key: AssetKey, realCfd?: number) {
     : 0;
   const delta = saque - custoDoDia;
   const cicloCusto = prev.prevCycleCost + custoDoDia;
-  const deb = debitarCustoDoBonus(s, key, calc.custoSePassar);
+  const somenteFinanciada = a.bonusSomenteFinanciada === true && idx < diasAvaliacaoAtivo(a, key);
+  const deb = somenteFinanciada
+    ? { proporcaoPropria: 1, custoProprio: Math.max(0, calc.custoSePassar), custoBonus: 0 }
+    : debitarCustoDoBonus(s, key, calc.custoSePassar);
   atualizarSaldoReal(s, -calc.custoSePassar);
   const custoProprioDia = taxaCobrada + deb.custoProprio;
   const custoProprioAcumulado = prev.prevCustoProprioAcumulado + custoProprioDia;
@@ -801,15 +804,17 @@ export function handleStop(s: State, key: AssetKey, realCfd?: number) {
   const delta = calc.reprova - taxaCobrada;
   const prev = { prevAttempt: structuredClone(a.attempt), ...(a.attempt.resultadosMesaEod ? { prevResultadosMesaEod: {...a.attempt.resultadosMesaEod} } : {}), prevBonusTodos: Object.fromEntries(ASSETS.map((k) => [k, structuredClone(s.assets[k].bonus)])) as Record<AssetKey, Bonus>, prevForexSaldoReal: s.forexSaldoReal, prevCfdBalance: s.cfdBalance, prevCounts: { ...s.counts }, prevDayIndex: a.attempt.currentDayIndex, prevCycleCost: a.attempt.cycleCost || 0, prevCustoProprioAcumulado: a.attempt.custoProprioAcumulado || 0, prevTotalGasto: s.totalGasto, prevBonusDeposito: a.bonus.deposito || 0, prevBonusAtual: a.bonus.bonusAtual || 0 };
   const custoTotalCiclo = prev.prevCycleCost + taxaCobrada;
+  const somenteFinanciada = a.bonusSomenteFinanciada === true && idx < diasAvaliacaoAtivo(a, key);
   if (calc.reprova >= 0) a.bonus.deposito = (a.bonus.deposito || 0) + calc.reprova;
-  else debitarCustoDoBonus(s, key, -calc.reprova);
+  else if (!somenteFinanciada) debitarCustoDoBonus(s, key, -calc.reprova);
   atualizarSaldoReal(s, calc.reprova);
+  const custoProprioDia = somenteFinanciada ? Math.max(0, -calc.reprova) : 0;
   const resultadoReal = calc.reprova - custoTotalCiclo;
   s.cfdBalance += delta;
   s.totalGasto += taxaCobrada;
   s.counts.reprovadas++;
   a.attempt = freshAttempt();
-  pushLog(s, { ...(key === "saque2" ? {origemSaque: a.params.ativoReal === "nasdaq" ? "nasdaq" as const : "ouro" as const} : {}), asset: key, day: idx + 1, tipo: "reprovada", delta, saldoApos: s.cfdBalance, bruto: calc.reprova, taxaCobrada, custoCiclo: custoTotalCiclo, proporcaoPropria: 1, custoProprioDia: 0, custoBonusDia: 0, custoProprioCiclo: prev.prevCustoProprioAcumulado, resultadoReal, cfdTeorico: teorico, cfdReal: calc.reprova, spread: calc.reprova - teorico, ...prev });
+  pushLog(s, { ...(key === "saque2" ? {origemSaque: a.params.ativoReal === "nasdaq" ? "nasdaq" as const : "ouro" as const} : {}), asset: key, day: idx + 1, tipo: "reprovada", delta, saldoApos: s.cfdBalance, bruto: calc.reprova, taxaCobrada, custoCiclo: custoTotalCiclo, proporcaoPropria: 1, custoProprioDia, custoBonusDia: 0, custoProprioCiclo: prev.prevCustoProprioAcumulado + custoProprioDia, resultadoReal, cfdTeorico: teorico, cfdReal: calc.reprova, spread: calc.reprova - teorico, ...prev });
 }
 
 export function undoLast(s: State) {
