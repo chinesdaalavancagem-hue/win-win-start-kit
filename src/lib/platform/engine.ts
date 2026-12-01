@@ -1235,7 +1235,12 @@ export function simularSaque2(s: State, bonusPct = percentualBonus(s.assets.saqu
   // O caixa congelado só vale a partir do ciclo 3. No ciclo 2, o Saque 2
   // continua usando o saldo Forex e o bônus compartilhados atuais, inclusive
   // depósitos, saques e ajustes feitos depois do fechamento do ciclo 1.
-  const usarCaixaCongelado = (ultimo?.numero ?? 0) >= 2;
+  // O snapshot do fechamento anterior só inicia o novo ciclo no D1.
+  // Depois que o Profit do D1 é registrado, o saldo Forex/bônus já foi
+  // atualizado no estado compartilhado e o D2 em diante deve ler esse saldo
+  // vivo, nunca continuar usando o snapshot antigo.
+  const usarCaixaCongelado = (ultimo?.numero ?? 0) >= 2 &&
+    segundo.attempt.currentDayIndex === 0;
   const forexProprioInicial = usarCaixaCongelado && ultimo
     ? Math.max(0, ultimo.forexProprio)
     : Math.max(0, forexProprioCompartilhado);
