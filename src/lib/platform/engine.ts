@@ -1224,30 +1224,17 @@ export function simularSaque2(s: State, bonusPct = percentualBonus(s.assets.saqu
   const saldoMesaInicial = ultimo?.saldoDepois ?? lucroMesa - retirada;
   const resultadoAnterior = ultimo?.resultadoAcumulado ?? primeiro.resultadoFinal;
   const dividaAnterior = ultimo?.divida ?? Math.max(0, -primeiro.resultadoFinal);
-  // No primeiro Saque 2, usar exatamente a base compartilhada exibida em
-  // Bônus e saques: saldo real (ou depósitos, se ainda não houver conciliação)
-  // mais todos os créditos atuais. O ciclo 1 não deve substituir essa base.
-  // A partir do ciclo 3, preservar o caixa congelado no fechamento anterior.
+  // Todos os dias do ciclo usam a mesma fonte de verdade exibida em
+  // Bônus e saques: o saldo Forex e os créditos compartilhados atuais.
+  // O snapshot do fechamento anterior serve somente para transportar o
+  // consumo acumulado do teto promocional, nunca para congelar o caixa do D1.
   const forexProprioCompartilhado = s.forexSaldoReal ?? ASSETS.reduce(
     (total, k) => total + Math.max(0, s.assets[k].bonus.deposito || 0), 0);
   const forexBonusCompartilhado = ASSETS.reduce(
     (total, k) => total + Math.max(0, s.assets[k].bonus.bonusAtual || 0), 0);
-  // O caixa congelado só vale a partir do ciclo 3. No ciclo 2, o Saque 2
-  // continua usando o saldo Forex e o bônus compartilhados atuais, inclusive
-  // depósitos, saques e ajustes feitos depois do fechamento do ciclo 1.
-  // O snapshot do fechamento anterior só inicia o novo ciclo no D1.
-  // Depois que o Profit do D1 é registrado, o saldo Forex/bônus já foi
-  // atualizado no estado compartilhado e o D2 em diante deve ler esse saldo
-  // vivo, nunca continuar usando o snapshot antigo.
-  const usarCaixaCongelado = (ultimo?.numero ?? 0) >= 2 &&
-    segundo.attempt.currentDayIndex === 0;
-  const forexProprioInicial = usarCaixaCongelado && ultimo
-    ? Math.max(0, ultimo.forexProprio)
-    : Math.max(0, forexProprioCompartilhado);
-  const forexBonusInicial = usarCaixaCongelado && ultimo
-    ? Math.max(0, ultimo.forexBonus)
-    : forexBonusCompartilhado;
-  const bonusUtilizado = usarCaixaCongelado && ultimo
+  const forexProprioInicial = Math.max(0, forexProprioCompartilhado);
+  const forexBonusInicial = forexBonusCompartilhado;
+  const bonusUtilizado = ultimo
     ? Math.max(0, ultimo.bonusUtilizado)
     : Math.max(0, origem.bonus.bonusGanhoTotal || 0);
   const diasRegistrados = anteriores.filter(e => e.tipo === "profit" && (!fechamento || e.id > fechamento.id));
