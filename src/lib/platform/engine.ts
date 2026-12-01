@@ -1232,9 +1232,19 @@ export function simularSaque2(s: State, bonusPct = percentualBonus(s.assets.saqu
     (total, k) => total + Math.max(0, s.assets[k].bonus.deposito || 0), 0);
   const forexBonusCompartilhado = ASSETS.reduce(
     (total, k) => total + Math.max(0, s.assets[k].bonus.bonusAtual || 0), 0);
-  const forexProprioInicial = ultimo?.forexProprio ?? Math.max(0, forexProprioCompartilhado);
-  const forexBonusInicial = ultimo?.forexBonus ?? forexBonusCompartilhado;
-  const bonusUtilizado = ultimo?.bonusUtilizado ?? Math.max(0, origem.bonus.bonusGanhoTotal || 0);
+  // O caixa congelado só vale a partir do ciclo 3. No ciclo 2, o Saque 2
+  // continua usando o saldo Forex e o bônus compartilhados atuais, inclusive
+  // depósitos, saques e ajustes feitos depois do fechamento do ciclo 1.
+  const usarCaixaCongelado = (ultimo?.numero ?? 0) >= 2;
+  const forexProprioInicial = usarCaixaCongelado && ultimo
+    ? Math.max(0, ultimo.forexProprio)
+    : Math.max(0, forexProprioCompartilhado);
+  const forexBonusInicial = usarCaixaCongelado && ultimo
+    ? Math.max(0, ultimo.forexBonus)
+    : forexBonusCompartilhado;
+  const bonusUtilizado = usarCaixaCongelado && ultimo
+    ? Math.max(0, ultimo.bonusUtilizado)
+    : Math.max(0, origem.bonus.bonusGanhoTotal || 0);
   const diasRegistrados = anteriores.filter(e => e.tipo === "profit" && (!fechamento || e.id > fechamento.id));
   const resultados = {...segundo.attempt.resultadosMesaEod};
   for (const e of diasRegistrados) if (Number.isFinite(e.resultadoMesa)) resultados[e.day - 1] = e.resultadoMesa!;
