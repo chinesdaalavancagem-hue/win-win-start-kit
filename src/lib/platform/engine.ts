@@ -616,21 +616,33 @@ export function lossLimitGoldEfetivo(a: Asset, indice: number): number {
 }
 
 /** Custos CFD realmente liquidados nos dias já avançados do ciclo ainda aberto. */
+/** Progresso comum da conta da mesa entre ouro e Nasdaq no ciclo aberto. */
+export function indiceCompartilhadoMesa(s: State): number {
+  let ultimoFechamento = -1;
+  for (let i = s.log.length - 1; i >= 0; i--) {
+    const e = s.log[i]!;
+    if ((e.asset === "ouro" || e.asset === "nasdaq") && e.tipo !== "profit") { ultimoFechamento = i; break; }
+  }
+  const avancados = s.log.slice(ultimoFechamento + 1).filter(e =>
+    (e.asset === "ouro" || e.asset === "nasdaq") && e.tipo === "profit").length;
+  return avancados || Math.max(s.assets.ouro.attempt.currentDayIndex, s.assets.nasdaq.attempt.currentDayIndex);
+}
+
+/** Custos próprios reais do ciclo aberto, somando dias operados em ouro e Nasdaq. */
 export function custosReaisCiclo(log: LogEntry[], key: AssetKey): Record<number, number> {
+  const compartilhado = key === "ouro" || key === "nasdaq";
+  const ativos = compartilhado ? ["ouro", "nasdaq"] : [key];
   let ultimoFechamento = -1;
   for (let i = log.length - 1; i >= 0; i--) {
-    if (log[i]!.asset === key && log[i]!.tipo !== "profit") { ultimoFechamento = i; break; }
+    if (ativos.includes(log[i]!.asset) && log[i]!.tipo !== "profit") { ultimoFechamento = i; break; }
   }
   const custos: Record<number, number> = {};
   for (const evento of log.slice(ultimoFechamento + 1)) {
-    if (evento.asset !== key || evento.tipo !== "profit" || !Number.isFinite(evento.cfdReal)) continue;
-    // A dívida a recuperar considera somente o dinheiro próprio efetivamente debitado.
-    // A parcela coberta pelo bônus não é dívida do usuário; o custo próprio já
-    // incorpora taxas e o slippage real registrado no dia.
+    if (!ativos.includes(evento.asset) || evento.tipo !== "profit" || !Number.isFinite(evento.cfdReal)) continue;
     const custoProprio = Number.isFinite(evento.custoProprioDia)
       ? Math.max(0, Number(evento.custoProprioDia))
-      : Math.max(0, -Number(evento.cfdReal)); // compatibilidade com históricos antigos sem detalhamento.
-    custos[evento.day - 1] = custoProprio;
+      : Math.max(0, -Number(evento.cfdReal));
+    custos[evento.day - 1] = (custos[evento.day - 1] ?? 0) + custoProprio;
   }
   return custos;
 }
@@ -751,8 +763,11 @@ function debitarCustoDoBonus(s: State, key: AssetKey, custo: number) {
 export function handleProfit(s: State, key: AssetKey, realCfd?: number) {
   sincronizarParametros(s);
   const a = s.assets[key];
-  const idx = clampDayIndex(a);
+  const idx = key === "ouro" || key === "nasdaq"
+    ? Math.min(a.days.length - 1, Math.max(0, indiceCompartilhadoMesa(s)))
+    : clampDayIndex(a);
   if (idx < 0) return;
+  a.attempt.currentDayIndex = idx;
   const calc = { ...calculosDoEstado(s, key)[idx]! };
   const teorico = -calc.custoSePassar;
   if (typeof realCfd === "number" && Number.isFinite(realCfd)) calc.custoSePassar = -realCfd;
@@ -777,8 +792,14 @@ export function handleProfit(s: State, key: AssetKey, realCfd?: number) {
   const custoProprioAcumulado = prev.prevCustoProprioAcumulado + custoProprioDia;
   const resultadoReal = isLast ? saque - custoProprioAcumulado : null;
   let tipo: "profit" | "aprovada";
-  if (isLast) { tipo = "aprovada"; s.counts.aprovadas++; a.attempt = freshAttempt(); }
-  else { tipo = "profit"; a.attempt.currentDayIndex = idx + 1; a.attempt.cycleCost = cicloCusto; a.attempt.custoProprioAcumulado = custoProprioAcumulado; }
+  if (isLast) {
+    tipo = "aprovada"; s.counts.aprovadas++;
+    a.attempt = freshAttempt();
+    if (key === "ouro" || key === "nasdaq") s.assets[key === "ouro" ? "nasdaq" : "ouro"].attempt = freshAttempt();
+  } else {
+    tipo = "profit"; a.attempt.currentDayIndex = idx + 1; a.attempt.cycleCost = cicloCusto; a.attempt.custoProprioAcumulado = custoProprioAcumulado;
+    if (key === "ouro" || key === "nasdaq") s.assets[key === "ouro" ? "nasdaq" : "ouro"].attempt.currentDayIndex = idx + 1;
+  }
   s.cfdBalance += delta;
   s.totalGasto += taxaCobrada;
   const registroSaque = continuacao && isLast ? {
@@ -814,6 +835,7 @@ export function handleStop(s: State, key: AssetKey, realCfd?: number) {
   s.totalGasto += taxaCobrada;
   s.counts.reprovadas++;
   a.attempt = freshAttempt();
+  if (key === "ouro" || key === "nasdaq") s.assets[key === "ouro" ? "nasdaq" : "ouro"].attempt = freshAttempt();
   pushLog(s, { ...(key === "saque2" ? {origemSaque: a.params.ativoReal === "nasdaq" ? "nasdaq" as const : "ouro" as const} : {}), asset: key, day: idx + 1, tipo: "reprovada", delta, saldoApos: s.cfdBalance, bruto: calc.reprova, taxaCobrada, custoCiclo: custoTotalCiclo, proporcaoPropria: 1, custoProprioDia, custoBonusDia: 0, custoProprioCiclo: prev.prevCustoProprioAcumulado + custoProprioDia, resultadoReal, cfdTeorico: teorico, cfdReal: calc.reprova, spread: calc.reprova - teorico, ...prev });
 }
 
