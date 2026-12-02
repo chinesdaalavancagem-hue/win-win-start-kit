@@ -524,7 +524,7 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
     }
     const ativoTicks = assetKey === "saque2" ? (asset.params.ativoReal === "nasdaq" ? "nasdaq" : "ouro") : assetKey;
     const ticks = c.pontos * (ativoTicks === "ouro" ? 10 : 4);
-    return { d, c, i, isCurrent: i === curIdx, status, statusText, ticks, mult: d.mnq > 0 ? (d.lotes / d.mnq) * 100 : 0, caixaDia };
+    return { d, c, i, isCurrent: i === curIdx, sharedIndex: curIdx, status, statusText, ticks, mult: d.mnq > 0 ? (d.lotes / d.mnq) * 100 : 0, caixaDia };
   });
   const visibleRows = isAdmin ? rows : rows.filter((r) => r.isCurrent);
   const displayedTotalMeta = isAdmin ? totalMeta : visibleRows.reduce((total, r) => total + r.d.meta, 0);
@@ -769,10 +769,10 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
   );
 }
 
-type Row = { d: Asset["days"][number]; c: ReturnType<typeof computeAssetCalcs>[number]; i: number; isCurrent: boolean; status: "ok" | "alerta" | "risco"; statusText: string; ticks: number; mult: number; caixaDia?: ReturnType<typeof calcCaixaCiclo>["dias"][number] | undefined };
+type Row = { d: Asset["days"][number]; c: ReturnType<typeof computeAssetCalcs>[number]; i: number; isCurrent: boolean; sharedIndex: number; status: "ok" | "alerta" | "risco"; statusText: string; ticks: number; mult: number; caixaDia?: ReturnType<typeof calcCaixaCiclo>["dias"][number] | undefined };
 
 function DayCard({ row, asset, assetKey, bancaId, contaMesa, mesa, nomeMesa, consistenciaAvaliacaoMesa, consistenciaFinanciadaMesa, avaliacaoDias, mutate, excedenteAtualSacavel }: { row: Row; asset: Asset; assetKey: AssetKey; bancaId?: string | undefined; contaMesa?: string | undefined; mesa: MesaFuturos; nomeMesa?: string; consistenciaAvaliacaoMesa?: number; consistenciaFinanciadaMesa?: number; avaliacaoDias: number; mutate: (fn: (s: State) => void) => void; excedenteAtualSacavel: number }) {
-  const { d, c, i, isCurrent } = row;
+  const { d, c, i, isCurrent, sharedIndex } = row;
   const ref = useRef<HTMLDivElement>(null);
   const wasCurrent = useRef(isCurrent);
   useEffect(() => {
@@ -906,8 +906,8 @@ function DayCard({ row, asset, assetKey, bancaId, contaMesa, mesa, nomeMesa, con
         const cx = row.caixaDia;
         const total = Math.max(cx.necessario, cx.proprioAntes + cx.bonusAntes, 1);
         const pct = (v: number) => `${Math.max(0, (v / total) * 100)}%`;
-        const concluido = i < curIdx;
-        const futuro = i > curIdx;
+        const concluido = i < sharedIndex;
+        const futuro = i > sharedIndex;
         const cobertura = row.status === "ok" ? "Coberto" : row.status === "alerta" ? "Pendente" : "Risco";
         const badge = concluido ? "Concluído" : futuro ? `Projeção · ${cx.deposito > 0 ? "Precisa de aporte" : "Coberto"}` : cobertura;
         return (
