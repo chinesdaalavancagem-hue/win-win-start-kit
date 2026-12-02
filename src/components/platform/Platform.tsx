@@ -488,7 +488,7 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
   const rows = asset.days.map((d, i) => {
     const c = calcs[i]!;
     totalMeta += d.meta;
-    const isPast = i < asset.attempt.currentDayIndex;
+    const isPast = i < curIdx;
     const saldoAoEntrar = cum;
     if (!isPast) cum += c.passa;
     const margem = (asset.params.marginPerLot || 0) * d.lotes;
@@ -496,7 +496,7 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
     const margemTotal = margem + margem * (stopout / 100);
     // Para saque, reservar somente o necessário para operar o dia atual:
     // margem + stop-out + perda CFD se a mesa passar hoje. Não somar dias futuros.
-    if (i === asset.attempt.currentDayIndex) {
+    if (i === curIdx) {
       reservaMinima = margem > 0 ? margemTotal + Math.max(0, c.custoSePassar) : 0;
     }
     const caixaProjetado = caixaCiclo.dias[i];
@@ -506,7 +506,7 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
     let status: "ok" | "alerta" | "risco" = "ok";
     let statusText = "— sem posição CFD hoje (0 lotes)";
     if (margem > 0 && caixaDia) {
-      if (i < asset.attempt.currentDayIndex) {
+      if (i < curIdx) {
         status = "ok";
         statusText = "✅ dia já concluído";
       } else if (caixaDia.deposito <= 0) {
@@ -519,12 +519,12 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
         status = "risco";
         statusText = `🔴 saldo compartilhado insuficiente; falta aporte de ${fmt(caixaDia.deposito)}`;
       }
-      const depositarHoje = i < asset.attempt.currentDayIndex ? 0 : caixaDia.deposito;
+      const depositarHoje = i < curIdx ? 0 : caixaDia.deposito;
       statusText += ` · ${i > curIdx ? "aporte estimado neste dia" : "depositar hoje"}: ${fmt(depositarHoje)} · saldo antes: ${fmt(caixaDia.saldoAntes)} (próprio: ${fmt(caixaDia.proprioAntes)} + bônus: ${fmt(caixaDia.bonusAntes)}) · bônus do depósito: ${fmt(caixaDia.bonusGanho)} · necessário no CFD: ${fmt(caixaDia.necessario)}`;
     }
     const ativoTicks = assetKey === "saque2" ? (asset.params.ativoReal === "nasdaq" ? "nasdaq" : "ouro") : assetKey;
     const ticks = c.pontos * (ativoTicks === "ouro" ? 10 : 4);
-    return { d, c, i, isCurrent: i === asset.attempt.currentDayIndex, status, statusText, ticks, mult: d.mnq > 0 ? (d.lotes / d.mnq) * 100 : 0, caixaDia };
+    return { d, c, i, isCurrent: i === curIdx, status, statusText, ticks, mult: d.mnq > 0 ? (d.lotes / d.mnq) * 100 : 0, caixaDia };
   });
   const visibleRows = isAdmin ? rows : rows.filter((r) => r.isCurrent);
   const displayedTotalMeta = isAdmin ? totalMeta : visibleRows.reduce((total, r) => total + r.d.meta, 0);
@@ -906,8 +906,8 @@ function DayCard({ row, asset, assetKey, bancaId, contaMesa, mesa, nomeMesa, con
         const cx = row.caixaDia;
         const total = Math.max(cx.necessario, cx.proprioAntes + cx.bonusAntes, 1);
         const pct = (v: number) => `${Math.max(0, (v / total) * 100)}%`;
-        const concluido = i < asset.attempt.currentDayIndex;
-        const futuro = i > asset.attempt.currentDayIndex;
+        const concluido = i < curIdx;
+        const futuro = i > curIdx;
         const cobertura = row.status === "ok" ? "Coberto" : row.status === "alerta" ? "Pendente" : "Risco";
         const badge = concluido ? "Concluído" : futuro ? `Projeção · ${cx.deposito > 0 ? "Precisa de aporte" : "Coberto"}` : cobertura;
         return (
