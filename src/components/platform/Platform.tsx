@@ -256,10 +256,10 @@ export function Platform({ onOpenCarteira, onPublishOfficial, onSignOut, mesasDi
 
 /* ---------- pequenos componentes ---------- */
 
-function NumField({ label, value, onChange, readOnly, helper, placeholder, cockpit, commitOnBlur, subtle }: { label: ReactNode; value: number; onChange?: (n: number) => void; readOnly?: boolean; helper?: ReactNode; placeholder?: string; cockpit?: boolean; commitOnBlur?: boolean; subtle?: boolean }) {
-  const [text, setText] = useState(String(value));
+function NumField({ label, value, onChange, readOnly, helper, placeholder, cockpit, commitOnBlur, subtle, displayValue }: { label: ReactNode; value: number; onChange?: (n: number) => void; readOnly?: boolean; helper?: ReactNode; placeholder?: string; cockpit?: boolean; commitOnBlur?: boolean; subtle?: boolean; displayValue?: string }) {
+  const [text, setText] = useState(displayValue ?? String(value));
   const focused = useRef(false);
-  useEffect(() => { if (!focused.current) setText(String(value)); }, [value]);
+  useEffect(() => { if (!focused.current) setText(displayValue ?? String(value)); }, [value, displayValue]);
   return (
     <label className="block min-w-0">
       <span className={cn("mb-1 block text-xs text-muted-foreground", cockpit && "flex items-center gap-1.5 text-blue-100/90")}>{label}</span>
@@ -874,7 +874,7 @@ function DayCard({ row, asset, assetKey, bancaId, contaMesa, mesa, nomeMesa, con
         </div>
         <div className="min-w-0 rounded-xl border border-[#18324e] bg-gradient-to-br from-[#0d1b2b] to-[#080f1a] p-2.5">
           <NumField cockpit label={<><Target className="h-3.5 w-3.5 text-blue-400" />Meta bruta $</>} value={d.meta} onChange={setD("meta")} />
-          {mesa === "vest" ? <p className="mt-2 text-xs text-cyan-300">Alvo automático: <strong>{exposicaoVest > 0 && (asset.params.vestPrecoIndice ?? 0) > 0 ? `${fmt(c.pontos / asset.params.vestPrecoIndice! * 100)}%` : "informe a variação favorável"}</strong> · {fmt(c.pontos)} pontos estimados</p> : <div className="mt-2"><NumField subtle label="Alvo em ticks" value={row.ticks} onChange={ticks => { if (Number.isFinite(ticks) && ticks >= 0 && c.valorTickMesa && c.valorTickMesa > 0) setD("meta")(Number((Math.ceil(ticks) * c.valorTickMesa).toFixed(8))); }} helper={d.mnq > 0 ? undefined : "Informe os contratos para calcular o valor."} /></div>}
+          {mesa === "vest" ? <p className="mt-2 text-xs text-cyan-300">Alvo automático: <strong>{exposicaoVest > 0 && (asset.params.vestPrecoIndice ?? 0) > 0 ? `${fmt(c.pontos / asset.params.vestPrecoIndice! * 100)}%` : "informe a variação favorável"}</strong> · {fmt(c.pontos)} pontos estimados</p> : <div className="mt-2"><NumField subtle label={assetKey === "nasdaq" || (assetKey === "saque2" && asset.params.ativoReal === "nasdaq") ? "Alvo em pontos" : "Alvo em ticks"} value={assetKey === "nasdaq" || (assetKey === "saque2" && asset.params.ativoReal === "nasdaq") ? c.pontos : row.ticks} displayValue={assetKey === "nasdaq" || (assetKey === "saque2" && asset.params.ativoReal === "nasdaq") ? fmt(c.pontos) : undefined} onChange={alvo => { const nasdaq = assetKey === "nasdaq" || (assetKey === "saque2" && asset.params.ativoReal === "nasdaq"); if (!Number.isFinite(alvo) || alvo < 0 || !c.valorTickMesa || c.valorTickMesa <= 0) return; const ticks = nasdaq ? Math.ceil(alvo * 4) : Math.ceil(alvo); setD("meta")(Number((ticks * c.valorTickMesa).toFixed(8))); }} helper={d.mnq > 0 ? undefined : "Informe os contratos para calcular o valor."} /></div>}
           {<p className="mt-1 text-[11px] text-slate-300">Taxas: ${fmt(taxasMesaDia(asset, d))} · Líquido previsto: ${fmt(metaLiquidaDia(asset, d))}</p>}
           {<div className="mt-1.5 space-y-1">
             {campoEod(String(i), "Resultado líquido do dia ($)")}
