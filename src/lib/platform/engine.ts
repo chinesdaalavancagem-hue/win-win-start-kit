@@ -1293,7 +1293,8 @@ export function simularSaque2(s: State, bonusPct = percentualBonus(s.assets.saqu
 }
 
 export function calculosDoEstado(s: State, key: AssetKey): DayCalc[] {
-  return key === "saque2" ? simularSaque2(s).calcs : computeAssetCalcs(s.assets[key], key);
+  return key === "saque2" ? simularSaque2(s).calcs
+    : computeAssetCalcs(s.assets[key], key, undefined, custosReaisCiclo(s.log, key));
 }
 
 
