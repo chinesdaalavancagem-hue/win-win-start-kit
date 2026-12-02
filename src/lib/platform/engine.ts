@@ -816,8 +816,11 @@ export function handleProfit(s: State, key: AssetKey, realCfd?: number) {
 
 export function handleStop(s: State, key: AssetKey, realCfd?: number) {
   const a = s.assets[key];
-  const idx = clampDayIndex(a);
+  const idx = key === "ouro" || key === "nasdaq"
+    ? Math.min(a.days.length - 1, Math.max(0, indiceCompartilhadoMesa(s)))
+    : clampDayIndex(a);
   if (idx < 0) return;
+  a.attempt.currentDayIndex = idx;
   const calc = { ...calculosDoEstado(s, key)[idx]! };
   const teorico = calc.reprova;
   if (typeof realCfd === "number" && Number.isFinite(realCfd)) calc.reprova = realCfd;
