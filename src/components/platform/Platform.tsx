@@ -940,10 +940,15 @@ function DayCard({ row, asset, assetKey, bancaId, contaMesa, mesa, nomeMesa, con
 
               {(() => {
                 const target = asset.mesaConfig?.target ?? asset.days.slice(0, avaliacaoDias).reduce((total, dia) => total + Math.max(0, dia.meta || 0), 0);
-                const realizado = Object.entries(asset.attempt.resultadosMesaEod ?? {}).reduce((total, [chave, valor]) => {
-                  const indice = Number(chave);
-                  return Number.isInteger(indice) && indice >= 0 && indice < avaliacaoDias && Number.isFinite(valor) ? total + valor : total;
-                }, 0);
+                // Considera resultados manuais e, para dias já concluídos, o líquido calculado pelo card.
+                // Assim o progresso acompanha os botões Profit sem contar dias futuros automaticamente.
+                const resultadosPorDia = asset.days.flatMap((dia, indice) => {
+                  const informado = asset.attempt.resultadosMesaEod?.[String(indice)];
+                  if (typeof informado === "number" && Number.isFinite(informado)) return [{ indice, valor: informado }];
+                  return indice < sharedIndex ? [{ indice, valor: metaLiquidaDia(asset, dia) }] : [];
+                });
+                const realizado = resultadosPorDia.reduce((total, resultado) =>
+                  resultado.indice < avaliacaoDias ? total + resultado.valor : total, 0);
                 const percentual = target > 0 ? (realizado / target) * 100 : 0;
                 const largura = Math.max(0, Math.min(100, percentual));
                 const ehAvaliacaoCard = i < avaliacaoDias;
@@ -966,13 +971,11 @@ function DayCard({ row, asset, assetKey, bancaId, contaMesa, mesa, nomeMesa, con
                   : ehAvaliacaoCard
                     ? Math.max(0, limiteAvaliacaoConfigurado ?? 0)
                     : Math.max(0, limiteFinanciadoConfigurado ?? (ehFundedNext ? 40 : 0));
-                const resultadosConsistencia = Object.entries(asset.attempt.resultadosMesaEod ?? {}).flatMap(([chave, valor]) => {
-                  const indice = Number(chave);
-                  const pertenceAFase = ehAvaliacaoCard
+                const resultadosConsistencia = resultadosPorDia
+                  .filter(({ indice }) => ehAvaliacaoCard
                     ? indice >= 0 && indice < avaliacaoDias
-                    : indice >= avaliacaoDias && indice < asset.days.length;
-                  return Number.isInteger(indice) && pertenceAFase && Number.isFinite(valor) ? [valor] : [];
-                });
+                    : indice >= avaliacaoDias && indice < asset.days.length)
+                  .map(({ valor }) => valor);
                 const lucroConsistencia = resultadosConsistencia.reduce((total, valor) => total + valor, 0);
                 const melhorDiaConsistencia = Math.max(0, ...resultadosConsistencia);
                 const consistenciaAtual = regraFundedNextAvaliacao
