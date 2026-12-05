@@ -111,6 +111,8 @@ export interface LogEntry {
   origemSaque?: "ouro" | "nasdaq";
   resultadoMesa?: number;
   prevAttempt?: Attempt;
+  /** Fotografia do outro ativo, pois Gold e Nasdaq compartilham o dia atual. */
+  prevOtherAssetAttempt?: Attempt;
   prevResultadosMesaEod?: Record<string, number>;
   revisadoEm?: number;
   id: number; ts: number; asset: AssetKey; day: number; tipo: "profit" | "aprovada" | "reprovada"; delta: number; saldoApos: number;
@@ -772,7 +774,7 @@ export function handleProfit(s: State, key: AssetKey, realCfd?: number) {
   const teorico = -calc.custoSePassar;
   if (typeof realCfd === "number" && Number.isFinite(realCfd)) calc.custoSePassar = -realCfd;
   const isLast = idx === a.days.length - 1;
-  const prev = { prevAttempt: structuredClone(a.attempt), ...(a.attempt.resultadosMesaEod ? { prevResultadosMesaEod: {...a.attempt.resultadosMesaEod} } : {}), prevBonusTodos: Object.fromEntries(ASSETS.map((k) => [k, structuredClone(s.assets[k].bonus)])) as Record<AssetKey, Bonus>, prevForexSaldoReal: s.forexSaldoReal, prevCfdBalance: s.cfdBalance, prevCounts: { ...s.counts }, prevDayIndex: a.attempt.currentDayIndex, prevCycleCost: a.attempt.cycleCost || 0, prevCustoProprioAcumulado: a.attempt.custoProprioAcumulado || 0, prevTotalGasto: s.totalGasto, prevBonusDeposito: a.bonus.deposito || 0, prevBonusAtual: a.bonus.bonusAtual || 0 };
+  const prev = { prevAttempt: structuredClone(a.attempt), ...((key === "ouro" || key === "nasdaq") ? { prevOtherAssetAttempt: structuredClone(s.assets[key === "ouro" ? "nasdaq" : "ouro"].attempt) } : {}), ...(a.attempt.resultadosMesaEod ? { prevResultadosMesaEod: {...a.attempt.resultadosMesaEod} } : {}), prevBonusTodos: Object.fromEntries(ASSETS.map((k) => [k, structuredClone(s.assets[k].bonus)])) as Record<AssetKey, Bonus>, prevForexSaldoReal: s.forexSaldoReal, prevCfdBalance: s.cfdBalance, prevCounts: { ...s.counts }, prevDayIndex: a.attempt.currentDayIndex, prevCycleCost: a.attempt.cycleCost || 0, prevCustoProprioAcumulado: a.attempt.custoProprioAcumulado || 0, prevTotalGasto: s.totalGasto, prevBonusDeposito: a.bonus.deposito || 0, prevBonusAtual: a.bonus.bonusAtual || 0 };
   const taxaCobrada = idx === 0 ? a.params.taxa : 0;
   const custoDoDia = calc.custoSePassar + taxaCobrada;
   const resultadoMesa = resultadoMesaDia(a, idx);
@@ -844,7 +846,7 @@ export function handleStop(s: State, key: AssetKey, realCfd?: number) {
   if (typeof realCfd === "number" && Number.isFinite(realCfd)) calc.reprova = realCfd;
   const taxaCobrada = idx === 0 ? a.params.taxa : 0;
   const delta = calc.reprova - taxaCobrada;
-  const prev = { prevAttempt: structuredClone(a.attempt), ...(a.attempt.resultadosMesaEod ? { prevResultadosMesaEod: {...a.attempt.resultadosMesaEod} } : {}), prevBonusTodos: Object.fromEntries(ASSETS.map((k) => [k, structuredClone(s.assets[k].bonus)])) as Record<AssetKey, Bonus>, prevForexSaldoReal: s.forexSaldoReal, prevCfdBalance: s.cfdBalance, prevCounts: { ...s.counts }, prevDayIndex: a.attempt.currentDayIndex, prevCycleCost: a.attempt.cycleCost || 0, prevCustoProprioAcumulado: a.attempt.custoProprioAcumulado || 0, prevTotalGasto: s.totalGasto, prevBonusDeposito: a.bonus.deposito || 0, prevBonusAtual: a.bonus.bonusAtual || 0 };
+  const prev = { prevAttempt: structuredClone(a.attempt), ...((key === "ouro" || key === "nasdaq") ? { prevOtherAssetAttempt: structuredClone(s.assets[key === "ouro" ? "nasdaq" : "ouro"].attempt) } : {}), ...(a.attempt.resultadosMesaEod ? { prevResultadosMesaEod: {...a.attempt.resultadosMesaEod} } : {}), prevBonusTodos: Object.fromEntries(ASSETS.map((k) => [k, structuredClone(s.assets[k].bonus)])) as Record<AssetKey, Bonus>, prevForexSaldoReal: s.forexSaldoReal, prevCfdBalance: s.cfdBalance, prevCounts: { ...s.counts }, prevDayIndex: a.attempt.currentDayIndex, prevCycleCost: a.attempt.cycleCost || 0, prevCustoProprioAcumulado: a.attempt.custoProprioAcumulado || 0, prevTotalGasto: s.totalGasto, prevBonusDeposito: a.bonus.deposito || 0, prevBonusAtual: a.bonus.bonusAtual || 0 };
   const custoTotalCiclo = prev.prevCycleCost + taxaCobrada;
   const somenteFinanciada = a.bonusSomenteFinanciada === true && idx < diasAvaliacaoAtivo(a, key);
   if (calc.reprova >= 0) a.bonus.deposito = (a.bonus.deposito || 0) + calc.reprova;
@@ -872,6 +874,9 @@ export function undoLast(s: State) {
   const a = s.assets[last.asset];
   if (last.prevAttempt) a.attempt = structuredClone(last.prevAttempt);
   if (last.prevResultadosMesaEod) a.attempt.resultadosMesaEod = {...last.prevResultadosMesaEod};
+  if (last.prevOtherAssetAttempt && (last.asset === "ouro" || last.asset === "nasdaq")) {
+    s.assets[last.asset === "ouro" ? "nasdaq" : "ouro"].attempt = structuredClone(last.prevOtherAssetAttempt);
+  }
   if (typeof last.prevDayIndex === "number") a.attempt.currentDayIndex = last.prevDayIndex;
   if (typeof last.prevCycleCost === "number") a.attempt.cycleCost = last.prevCycleCost;
   if (typeof last.prevCustoProprioAcumulado === "number") a.attempt.custoProprioAcumulado = last.prevCustoProprioAcumulado;
