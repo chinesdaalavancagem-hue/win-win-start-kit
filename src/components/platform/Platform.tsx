@@ -863,14 +863,14 @@ function DayCard({ row, asset, assetKey, bancaId, contaMesa, mesa, nomeMesa, con
               </div>
               <p className="mt-2 text-[10px] leading-relaxed text-slate-400">Referência: 1 MGC = 10 oz × US$ {fmt(precoOuroVest)}. A ordem na Vest continua sendo informada em dólares.</p>
             </div>
-          </div> : <NumField cockpit label={<><FileText className="h-3.5 w-3.5 text-blue-400" />Contratos</>} value={d.mnq} onChange={setD("mnq")} />}
+          </div> : <NumField cockpit label={<><FileText className="h-3.5 w-3.5 text-blue-400" />Minis contratos {assetKey === "ouro" || (assetKey === "saque2" && asset.params.ativoReal === "ouro") ? "MGC" : "MNQ"}</>} value={d.mnq} onChange={setD("mnq")} />}
            
-          <span className="mt-2 inline-block rounded-full border border-market-down/40 bg-rose-950/40 px-2 py-0.5 font-mono text-[11px] text-market-down">{mesa === "vest" && !(asset.params.vestPrecoIndice && asset.params.vestPrecoIndice > 0) ? "CFD: cotação necessária para estimar perda" : `-${fmt(Math.abs(c.passa))} se passar`}</span>
+          <span className="mt-2 inline-block rounded-full border border-market-down/40 bg-rose-950/40 px-2 py-0.5 font-mono text-[11px] text-market-down">{mesa === "vest" && !(asset.params.vestPrecoIndice && asset.params.vestPrecoIndice > 0) ? "CFD: cotação necessária para estimar perda" : `-${fmt(Math.abs(c.passa))} se passar`}</span>{mesa === "vest" && !(asset.params.vestPrecoIndice && asset.params.vestPrecoIndice > 0) ? null : <p className="mt-1 text-[10px] font-semibold text-cyan-200">{fmt((c.pontos + Math.max(0, asset.params.spreadPontosCfd ?? 0)) * 100)} pontos no CFD</p>}
         </div>
         <div className="min-w-0 rounded-xl border border-[#183b43] bg-gradient-to-br from-[#092126] to-[#080f1a] p-3 lg:p-2.5">
           <NumField cockpit label={<><Layers className="h-3.5 w-3.5 text-cyan-400" />Lotes CFD</>} value={d.lotes} onChange={setD("lotes")} />
-          <p className="mt-1 text-[10px] text-cyan-200/80">Spread efetivo: {fmt(asset.params.spreadPontosCfd ?? 0)} pontos · "Corretora CFD"</p>
-          <span className="mt-2 inline-block rounded-full border border-market-up/40 bg-emerald-950/40 px-2 py-0.5 font-mono text-[11px] text-market-up">{mesa === "vest" && !(asset.params.vestPrecoIndice && asset.params.vestPrecoIndice > 0) ? "CFD: cotação necessária para estimar ganho" : `+${fmt(c.reprova)} se reprova`}</span>
+          
+          <span className="mt-2 inline-block rounded-full border border-market-up/40 bg-emerald-950/40 px-2 py-0.5 font-mono text-[11px] text-market-up">{mesa === "vest" && !(asset.params.vestPrecoIndice && asset.params.vestPrecoIndice > 0) ? "CFD: cotação necessária para estimar ganho" : `+${fmt(c.reprova)} se reprova`}</span>{mesa === "vest" && !(asset.params.vestPrecoIndice && asset.params.vestPrecoIndice > 0) ? null : <p className="mt-1 text-[10px] font-semibold text-cyan-200">{fmt(Math.max(0, c.pontosReprova - Math.max(0, asset.params.spreadPontosCfd ?? 0)) * 100)} pontos no CFD</p>}
         </div>
         <div className="min-w-0 rounded-xl border border-[#18324e] bg-gradient-to-br from-[#0d1b2b] to-[#080f1a] p-2.5">
           <NumField cockpit label={<><Target className="h-3.5 w-3.5 text-blue-400" />Meta bruta $</>} value={d.meta} onChange={setD("meta")} />
