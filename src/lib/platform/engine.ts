@@ -797,6 +797,9 @@ export function handleProfit(s: State, key: AssetKey, realCfd?: number) {
     a.attempt = freshAttempt();
     if (key === "ouro" || key === "nasdaq") s.assets[key === "ouro" ? "nasdaq" : "ouro"].attempt = freshAttempt();
   } else {
+    // Persiste o resultado realizado do dia: as barras de meta e consistência
+    // usam este mapa para não depender apenas do índice atual da tentativa.
+    a.attempt.resultadosMesaEod = { ...(a.attempt.resultadosMesaEod ?? {}), [String(idx)]: resultadoMesa };
     tipo = "profit"; a.attempt.currentDayIndex = idx + 1; a.attempt.cycleCost = cicloCusto; a.attempt.custoProprioAcumulado = custoProprioAcumulado;
     if (key === "ouro" || key === "nasdaq") s.assets[key === "ouro" ? "nasdaq" : "ouro"].attempt.currentDayIndex = idx + 1;
   }
