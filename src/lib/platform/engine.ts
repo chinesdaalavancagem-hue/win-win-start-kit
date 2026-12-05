@@ -776,6 +776,13 @@ export function handleProfit(s: State, key: AssetKey, realCfd?: number) {
   const taxaCobrada = idx === 0 ? a.params.taxa : 0;
   const custoDoDia = calc.custoSePassar + taxaCobrada;
   const resultadoMesa = resultadoMesaDia(a, idx);
+  // Mantém os resultados da etapa concluída mesmo quando o último card reinicia a tentativa.
+  // Ao iniciar um novo ciclo após aprovação/reprovação, descarta o mapa da etapa anterior.
+  const ultimoEventoMesa = [...s.log].reverse().find((evento) => evento.asset === "ouro" || evento.asset === "nasdaq");
+  const resultadosAnteriores = idx === 0 && ultimoEventoMesa?.tipo !== "profit"
+    ? {}
+    : (a.attempt.resultadosMesaEod ?? {});
+  const resultadosAtualizados = { ...resultadosAnteriores, [String(idx)]: resultadoMesa };
   const continuacao = key === "saque2" ? simularSaque2(s, percentualBonus(a.bonus), {indice: idx, custo: calc.custoSePassar, resultadoMesa}) : null;
   const saque = isLast
     ? key === "saque2" ? continuacao?.segundo.saque ?? 0
@@ -795,13 +802,21 @@ export function handleProfit(s: State, key: AssetKey, realCfd?: number) {
   if (isLast) {
     tipo = "aprovada"; s.counts.aprovadas++;
     a.attempt = freshAttempt();
-    if (key === "ouro" || key === "nasdaq") s.assets[key === "ouro" ? "nasdaq" : "ouro"].attempt = freshAttempt();
+    a.attempt.resultadosMesaEod = resultadosAtualizados;
+    if (key === "ouro" || key === "nasdaq") {
+      const outroAtivo = s.assets[key === "ouro" ? "nasdaq" : "ouro"];
+      outroAtivo.attempt = freshAttempt();
+      outroAtivo.attempt.resultadosMesaEod = resultadosAtualizados;
+    }
   } else {
-    // Persiste o resultado realizado do dia: as barras de meta e consistência
-    // usam este mapa para não depender apenas do índice atual da tentativa.
-    a.attempt.resultadosMesaEod = { ...(a.attempt.resultadosMesaEod ?? {}), [String(idx)]: resultadoMesa };
+    // Persiste o resultado realizado do dia para as barras de meta e consistência.
+    a.attempt.resultadosMesaEod = resultadosAtualizados;
     tipo = "profit"; a.attempt.currentDayIndex = idx + 1; a.attempt.cycleCost = cicloCusto; a.attempt.custoProprioAcumulado = custoProprioAcumulado;
-    if (key === "ouro" || key === "nasdaq") s.assets[key === "ouro" ? "nasdaq" : "ouro"].attempt.currentDayIndex = idx + 1;
+    if (key === "ouro" || key === "nasdaq") {
+      const outroAtivo = s.assets[key === "ouro" ? "nasdaq" : "ouro"];
+      outroAtivo.attempt.currentDayIndex = idx + 1;
+      outroAtivo.attempt.resultadosMesaEod = resultadosAtualizados;
+    }
   }
   s.cfdBalance += delta;
   s.totalGasto += taxaCobrada;
