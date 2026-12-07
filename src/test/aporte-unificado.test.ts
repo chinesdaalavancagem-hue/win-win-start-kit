@@ -26,6 +26,7 @@ describe("mesma conta de aporte no card e no caixa", () => {
       preservarBonusNaAvaliacao: true, diasAvaliacao: 1,
     };
     const [avaliacao, financiada] = projetarAportesFuturos(base);
+    if (!avaliacao || !financiada) throw new Error("Projeção deve conter os dois dias");
     expect(avaliacao.deposito).toBe(700);
     expect(avaliacao.bonusGanho).toBe(0);
     // Após a perda de avaliação, os US$ 500 de bônus continuam intactos.
@@ -47,8 +48,8 @@ describe("mesma conta de aporte no card e no caixa", () => {
       necessidades:[100,100], perdas:[60,60],
     });
     expect(r.depositoInicial).toBe(160);
-    expect(r.dias[0].proprioDepois).toBe(100);
-    expect(r.dias[1].proprioDepois).toBe(40);
+    expect(r.dias[0]?.proprioDepois).toBe(100);
+    expect(r.dias[1]?.proprioDepois).toBe(40);
   });
 
   it("considera o bônus único, o teto e o bloqueio durante a avaliação", async () => {
@@ -65,8 +66,8 @@ describe("mesma conta de aporte no card e no caixa", () => {
     });
     expect(r.depositoInicial).toBe(100);
     expect(r.bonusGanho).toBe(100);
-    expect(r.dias[0].perdaBonus).toBe(0);
-    expect(r.dias[1].perdaBonus).toBe(50);
+    expect(r.dias[0]?.perdaBonus).toBe(0);
+    expect(r.dias[1]?.perdaBonus).toBe(50);
   });
 
   it("não concede bônus a aporte único feito no meio da avaliação quando a preservação está ativa", async () => {

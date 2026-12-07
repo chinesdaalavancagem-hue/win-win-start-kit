@@ -8,7 +8,7 @@ it('salva 150%, aplica o crédito correto e preserva após recarregar',async()=>
  const s=defaultState(); s.activeTab='ouro'; let saved=JSON.stringify(s);
  const save=vi.fn(async(v:string)=>{saved=v; return true;});
  const load=async()=>saved;
- const view=render(<Platform leftMenuOpen load={load} save={save} isAdmin officialAcceptedAt={null}/>);
+ const view=render(<Platform load={load} save={save} isAdmin officialAcceptedAt={null}/>);
  fireEvent.click(await screen.findByRole('button',{name:'Bônus e saques'}));
  fireEvent.change(screen.getByLabelText(/Bônus da corretora/),{target:{value:'150'}});
  fireEvent.change(screen.getByLabelText('Valor do depósito ($)'),{target:{value:'500'}});
@@ -17,7 +17,7 @@ it('salva 150%, aplica o crédito correto e preserva após recarregar',async()=>
  await waitFor(()=>expect(JSON.parse(saved).assets.ouro.bonus.percentual).toBe(150),{timeout:5000});
  await waitFor(()=>expect(JSON.parse(saved).assets.ouro.bonus.bonusAtual).toBe(750),{timeout:5000});
  view.unmount();
- render(<Platform leftMenuOpen load={load} save={save} isAdmin officialAcceptedAt={null}/>);
+ render(<Platform load={load} save={save} isAdmin officialAcceptedAt={null}/>);
  fireEvent.click(await screen.findByRole('button',{name:'Bônus e saques'}));
  expect(screen.getByLabelText(/Bônus da corretora/)).toHaveValue('150');
  expect(screen.getByText('Conquistado: $750')).toBeInTheDocument();
@@ -25,7 +25,7 @@ it('salva 150%, aplica o crédito correto e preserva após recarregar',async()=>
 it('confirma alavancagem inteira ao sair do campo e recalcula sem usar dígitos parciais',async()=>{
  const s=defaultState(); s.activeTab='ouro'; s.assets.ouro.params.marginPerLot=810;
  let saved=JSON.stringify(s);
- render(<Platform leftMenuOpen load={async()=>saved} save={async v=>{saved=v;return true;}} isAdmin officialAcceptedAt={null}/>);
+ render(<Platform load={async()=>saved} save={async v=>{saved=v;return true;}} isAdmin officialAcceptedAt={null}/>);
  fireEvent.click(await screen.findByRole('button',{name:'Bônus e saques'}));
  const input=screen.getByLabelText(/Alavancagem efetiva/);
  fireEvent.focus(input); fireEvent.change(input,{target:{value:'5'}}); fireEvent.change(input,{target:{value:'500'}}); fireEvent.blur(input);
@@ -38,7 +38,7 @@ it('abre Bônus e saques no Saque 2 usando o teto do ativo de origem',async()=>{
  const s=defaultState(); s.activeTab='saque2'; s.assets.saque2.params.ativoReal='ouro';
  s.assets.ouro.bonus.bonusGanhoTotal=35; s.assets.ouro.bonus.bonusCap=100;
  let saved=JSON.stringify(s);
- render(<Platform leftMenuOpen load={async()=>saved} save={async v=>{saved=v;return true;}} isAdmin officialAcceptedAt={null}/>);
+ const view=render(<Platform load={async()=>saved} save={async v=>{saved=v;return true;}} isAdmin officialAcceptedAt={null}/>);
  fireEvent.click(await screen.findByRole('button',{name:'Bônus e saques'}));
  expect(screen.getByText('Conquistado: $35')).toBeInTheDocument();
  expect(screen.getByText('Disponível para ganhar: $65 de $100')).toBeInTheDocument();

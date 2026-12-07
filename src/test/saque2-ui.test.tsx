@@ -19,7 +19,7 @@ describe('continuidade visível no Saque 2',()=>{
   const initial=defaultState();initial.activeTab='ouro';
   const a=initial.assets.ouro;a.mesaFuturos='lucid';a.params.saqueAprovada=9999;
   a.days=[625,625,2000,200,200,200,200].map(meta=>({mnq:10,lotes:.21,meta}));
-  render(<Platform load={async()=>JSON.stringify(initial)} save={async()=>true} isAdmin={true} officialAcceptedAt={null} mesaAtiva="lucid" leftMenuOpen={true}/>);
+  render(<Platform load={async()=>JSON.stringify(initial)} save={async()=>true} isAdmin={true} officialAcceptedAt={null} mesaAtiva="lucid"/>);
   fireEvent.click(await screen.findByRole('button',{name:'Meta geral'}));
   expect(screen.getByText('$ 1.400')).toBeInTheDocument();
   expect(screen.getByText('$ 1.260')).toBeInTheDocument();
@@ -34,7 +34,7 @@ describe('continuidade visível no Saque 2',()=>{
   a.days=[625,625,2000,200,200,200,200].map(meta=>({mnq:10,lotes:.21,meta}));
   initial.assets.saque2.days=Array.from({length:5},()=>({mnq:2,lotes:.03,meta:200}));
   const save=vi.fn(async(_v:string)=>true);
-  render(<Platform load={async()=>JSON.stringify(initial)} save={save} isAdmin={true} officialAcceptedAt={null} mesaAtiva="lucid" leftMenuOpen={true}/>);
+  render(<Platform load={async()=>JSON.stringify(initial)} save={save} isAdmin={true} officialAcceptedAt={null} mesaAtiva="lucid"/>);
   await screen.findByText('Saque 2 · Ciclo 2 · Gold');
   fireEvent.click(screen.getByRole('button',{name:'Meta geral'}));
   expect(screen.getByText('$ 2.400')).toBeInTheDocument();
@@ -63,7 +63,7 @@ it('edita a comissão, recalcula Meta geral e salva o parâmetro',async()=>{
  const a=initial.assets.ouro;a.mesaFuturos='lucid';
  a.days=Array.from({length:7},()=>({mnq:20,lotes:.21,meta:685}));
  const save=vi.fn(async(_v:string)=>true);
- render(<Platform load={async()=>JSON.stringify(initial)} save={save} isAdmin={true} officialAcceptedAt={null} mesaAtiva="lucid" leftMenuOpen={true}/>);
+ render(<Platform load={async()=>JSON.stringify(initial)} save={save} isAdmin={true} officialAcceptedAt={null} mesaAtiva="lucid"/>);
  fireEvent.click(await screen.findByRole('button',{name:'Meta geral'}));
  const field=screen.getByRole('textbox',{name:/Taxa por contrato/});
  fireEvent.change(field,{target:{value:'3'}});fireEvent.blur(field);

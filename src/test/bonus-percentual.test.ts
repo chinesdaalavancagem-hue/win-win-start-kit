@@ -16,7 +16,7 @@ describe('percentual do bônus',()=>{
  s.assets.ouro.bonus.percentual=150; s.assets.ouro.bonus.bonusCap=1000;
  aplicarDeposito(s,'ouro',500);
  expect(s.assets.ouro.bonus.bonusAtual).toBe(1000);
- expect(s.assets.ouro.bonus.log[0].bonusGanho).toBe(500);
+ expect(s.assets.ouro.bonus.log[0]?.bonusGanho).toBe(500);
  });
  it('normaliza backups antigos e preserva zero e 150',()=>{
  const s=defaultState(); delete s.assets.ouro.bonus.percentual;

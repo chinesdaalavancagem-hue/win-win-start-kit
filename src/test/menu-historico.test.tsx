@@ -8,7 +8,7 @@ const state=defaultState();state.activeTab='historico';
 const load=async()=>JSON.stringify(state);
 function Harness({save=async()=>true}:{save?:(value:string)=>Promise<boolean>}){
  const [open,setOpen]=useState(false);
- return <Platform load={load} save={save} isAdmin officialAcceptedAt={null} leftMenuOpen={open} setLeftMenuOpen={setOpen}/>;
+ return <Platform load={load} save={save} isAdmin officialAcceptedAt={null}/>;
 }
 beforeEach(()=>{HTMLElement.prototype.scrollIntoView=vi.fn();});
 describe('menu permanente no histórico',()=>{

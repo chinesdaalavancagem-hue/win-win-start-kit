@@ -44,7 +44,7 @@ describe('reversão do depósito',()=>{
 });
 const initial=defaultState();initial.activeTab='ouro';
 const load=async()=>JSON.stringify(initial);
-function App(){const[open,setOpen]=useState(false);return <Platform load={load} save={async()=>true} isAdmin officialAcceptedAt={null} leftMenuOpen={open} setLeftMenuOpen={setOpen}/>;}
+function App(){const[open,setOpen]=useState(false);return <Platform load={load} save={async()=>true} isAdmin officialAcceptedAt={null}/>;}
 it('fecha o menu fora, mantém o campo utilizável e permite abrir e navegar novamente',async()=>{
  render(<App/>);
  fireEvent.click(await screen.findByRole('button',{name:'Expandir menu'}));

@@ -1,6 +1,10 @@
 import '@testing-library/jest-dom/vitest';
-import {render,screen,fireEvent,waitFor} from '@testing-library/react';
+import {render as renderView,screen,fireEvent,waitFor} from '@testing-library/react';
 import {it,expect,vi} from 'vitest';
+import { createRouter, createRootRoute, RouterContextProvider } from '@tanstack/react-router';
+import type { ReactElement } from 'react';
+const testRouter = createRouter({ routeTree: createRootRoute() });
+const render = (node: ReactElement) => renderView(<RouterContextProvider router={testRouter}>{node}</RouterContextProvider>);
 import {Bancas} from '../components/platform/Bancas';
 import {Platform} from '../components/platform/Platform';
 import {definirParametroVest, margemVest, alavancagemVest, exposicaoVestUsd, normalizeState, defaultState, prepararMesaVest, limitesVest, computeAssetCalcs, taxasMesaDia, projetarPrimeiroPayout, simularSaque2, adicionarDiaGold, handleProfit, undoLast} from '../lib/platform/engine';
@@ -92,7 +96,7 @@ it('MGC define exposição USD e a calculadora deriva as duas variações',()=>{
 });
 it('card Vest recebe quantidade MGC e mostra variações calculadas',async()=>{
  const s=setup();s.assets.ouro.params.vestPrecoIndice=3631.6;
- render(<Platform leftMenuOpen load={async()=>JSON.stringify(s)} save={async()=>true} isAdmin officialAcceptedAt={null} mesaAtiva="vest"/>);
+ render(<Platform load={async()=>JSON.stringify(s)} save={async()=>true} isAdmin officialAcceptedAt={null} mesaAtiva="vest"/>);
  expect((await screen.findAllByLabelText('Quantidade de MGC (equivalente)'))[0]).toHaveValue('0');
  expect(screen.queryByLabelText('Variação favorável (pontos)')).toBeNull();
  fireEvent.change(screen.getAllByLabelText('Quantidade de MGC (equivalente)')[0]!,{target:{value:'4'}});

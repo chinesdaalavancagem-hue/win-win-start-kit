@@ -46,7 +46,7 @@ describe('Saque 2 continua a projeção do ciclo 1',()=>{
     expect(r.forexBonusInicial).toBe(60); // soma dos créditos atuais nas três abas
     expect(segundo.dias[0]!.proprioAntes).toBe(250);
     expect(segundo.dias[0]!.bonusAntes).toBe(60);
-    expect(segundo.bonusUtilizado).toBe(40);
+    expect(100 - segundo.bonusCap).toBe(40);
     expect(segundo.bonusTotal).toBeLessThanOrEqual(60.00001); // teto 100 menos 40 já concedidos
     expect(segundo.resultadoFinal).toBeCloseTo(segundo.saque-segundo.taxa-segundo.perdaPropriaTotal);
     expect(r.resultadoAcumulado).toBeCloseTo(primeiro.resultadoFinal+segundo.resultadoFinal);

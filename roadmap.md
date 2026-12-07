@@ -11,5 +11,5 @@
 - [x] Endpoint seguro de ordens Tradovate → fila → MT5.
 
 ## Temas visuais
-- [ ] Refinar Azul, Grafite e Claro preservando o Escuro original e dados.
-- [ ] Verificar seleção e leitura dos temas em computador e celular.
+- [x] Refinar Azul, Grafite e Claro preservando o Escuro original e dados.
+- [ ] Verificar seleção e leitura dos temas em computador e celular: interrompido por falta de créditos; sem sessão disponível para a conta do usuário.

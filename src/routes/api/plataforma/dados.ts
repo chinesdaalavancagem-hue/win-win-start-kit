@@ -195,7 +195,8 @@ export const Route = createFileRoute("/api/plataforma/dados")({
         if (profileError || !profile?.approved || profile.rejected) return json({ error: "account_not_approved" }, 403);
 
         const { data: previousRow, error: readError } = await supabaseAdmin.from("app_data")
-          .select(incomingEncoding === "gzip-base64" ? "version" : "data,version").eq("user_id", user.id).maybeSingle();
+          .select(incomingEncoding === "gzip-base64" ? "version" : "data,version").eq("user_id", user.id).maybeSingle()
+          .overrideTypes<{ version: number; data?: string } | null, { merge: false }>();
         if (readError) {
           console.error("[strategy] previous state read failed", readError.message);
           return json({ error: "read_failed" }, 500);
@@ -279,7 +280,7 @@ export const Route = createFileRoute("/api/plataforma/dados")({
               operation: diff.operation,
               operation_removed: diff.removedOperation,
               initial_state_saved: diff.initialSave,
-            } as import("@/integrations/supabase/types").Json,
+            } as { [key: string]: import("@/integrations/supabase/types").Json | undefined },
           });
           if (auditError) console.error("[audit] strategy change could not be stored", auditError.message);
         }

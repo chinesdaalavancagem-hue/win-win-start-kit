@@ -16,6 +16,10 @@ export const Route = createFileRoute("/termos")({
     meta: [
       { title: "Termos de uso — Win or Win Platform" },
       { name: "description", content: "Leia e aceite a versão vigente dos termos de uso." },
+      { property: "og:title", content: "Termos de uso — Win or Win Platform" },
+      { property: "og:description", content: "Leia os termos vigentes da plataforma Win or Win." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: TermsPage,

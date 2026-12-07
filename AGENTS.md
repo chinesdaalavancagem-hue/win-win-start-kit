@@ -18,3 +18,4 @@
 - Numeric activity diffs compare banca states by stable ID (not array position), with legacy single-state support; server handlers await best-effort log writes inside try/catch so worker completion does not discard records.
 
 - Alternate platform themes use semantic color roles with a CSS compatibility bridge scoped away from the original theme; this preserves legacy trading components and saved state.
+- Device access types extend the generated schema in a type-only module matching the external deployment migration; managed generated files and runtime authorization remain unchanged.
