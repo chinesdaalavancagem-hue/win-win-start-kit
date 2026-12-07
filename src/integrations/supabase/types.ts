@@ -14,31 +14,26 @@ export type Database = {
   }
   public: {
     Tables: {
-      device_access: {
-        Row: { id: string; user_id: string; device_type: string; token_hash: string; user_agent: string; status: string; created_at: string; last_seen_at: string | null; decided_at: string | null; decided_by: string | null }
-        Insert: { id?: string; user_id: string; device_type: string; token_hash: string; user_agent?: string; status?: string; created_at?: string; last_seen_at?: string | null; decided_at?: string | null; decided_by?: string | null }
-        Update: { id?: string; user_id?: string; device_type?: string; token_hash?: string; user_agent?: string; status?: string; created_at?: string; last_seen_at?: string | null; decided_at?: string | null; decided_by?: string | null }
-        Relationships: []
-      }
       activity_logs: {
         Row: {
           action: string
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           user_id?: string | null
         }
         Update: {
           action?: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           user_id?: string | null
         }
@@ -50,6 +45,7 @@ export type Database = {
           used: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           usage_date: string
           used?: number
@@ -77,6 +73,7 @@ export type Database = {
           user_id: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           data?: string
           updated_at?: string
@@ -96,17 +93,18 @@ export type Database = {
           action: string
           category: string
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: string
           outcome: string
           request_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           category: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           outcome: string
           request_id?: string
@@ -116,7 +114,7 @@ export type Database = {
           action?: string
           category?: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           outcome?: string
           request_id?: string
@@ -130,6 +128,7 @@ export type Database = {
           token_hash: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           token_hash: string
@@ -145,26 +144,27 @@ export type Database = {
       master_number_sync: {
         Row: {
           admin_user_id: string
-          allowed_fields: Json
+          allowed_fields: NonNullable<Json>
           enabled: boolean
           id: string
-          published_values: Json
+          published_values: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           admin_user_id: string
-          allowed_fields?: Json
+          allowed_fields?: NonNullable<Json>
           enabled?: boolean
           id?: string
-          published_values?: Json
+          published_values?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
           admin_user_id?: string
-          allowed_fields?: Json
+          allowed_fields?: NonNullable<Json>
           enabled?: boolean
           id?: string
-          published_values?: Json
+          published_values?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -184,6 +184,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error?: string | null
@@ -227,6 +228,7 @@ export type Database = {
           rejected: boolean
           telegram_chat_id: string | null
         }
+        ComputedFields: never
         Insert: {
           approved?: boolean
           birth_date?: string | null
@@ -262,6 +264,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_sizes?: number[]
           affiliate_url?: string
@@ -289,6 +292,7 @@ export type Database = {
           p256dh: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -323,6 +327,7 @@ export type Database = {
           terms_version: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string
           device_hash: string
@@ -354,18 +359,19 @@ export type Database = {
           id: number
           kind: string
           observed_at_ms: number
-          payload: Json
+          payload: NonNullable<Json>
           received_at: string
           session_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           client_seq: number
           event_id: string
           id?: never
           kind: string
           observed_at_ms: number
-          payload: Json
+          payload: NonNullable<Json>
           received_at?: string
           session_id: string
           user_id: string
@@ -376,7 +382,7 @@ export type Database = {
           id?: never
           kind?: string
           observed_at_ms?: number
-          payload?: Json
+          payload?: NonNullable<Json>
           received_at?: string
           session_id?: string
           user_id?: string
@@ -391,6 +397,7 @@ export type Database = {
           token_hash: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at: string
@@ -414,6 +421,7 @@ export type Database = {
           singleton: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           max_trusted_devices?: number
           monitor_mode?: boolean
@@ -439,6 +447,7 @@ export type Database = {
           revoked_by: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           device_name?: string | null
@@ -482,6 +491,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -499,7 +509,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      approve_device_access: { Args: { p_device_id: string; p_admin_id: string }; Returns: boolean }
       consume_ai_analysis_quota: {
         Args: { p_limit?: number; p_user_id: string }
         Returns: number
