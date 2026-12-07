@@ -46,6 +46,22 @@ function Plataforma() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [tema, setTema] = useState<"escuro" | "azul" | "grafite" | "claro">("escuro");
   const [themeOpen, setThemeOpen] = useState(false);
+  const themeRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!themeOpen) return;
+    const close = (event: PointerEvent) => {
+      if (event.target instanceof Node && !themeRef.current?.contains(event.target)) setThemeOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setThemeOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    window.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      window.removeEventListener("keydown", escape);
+    };
+  }, [themeOpen]);
   useEffect(() => {
     const salvo = window.localStorage.getItem(`wow-theme-${user.id}`);
     if (salvo === "escuro" || salvo === "azul" || salvo === "grafite" || salvo === "claro") setTema(salvo);
@@ -283,11 +299,11 @@ function Plataforma() {
             </Button>
           )}
         </span>
-        <div className="relative ml-auto">
-          <button type="button" aria-label="Trocar tema da plataforma" aria-expanded={themeOpen} aria-haspopup="true" onClick={() => { setThemeOpen(v => !v); setProfileOpen(false); }} className="flex items-center gap-2 rounded-xl border border-cyan-700/70 bg-[#091b2b] px-3 py-2 text-cyan-200 hover:border-cyan-400"><Palette className="size-4" /><span className="hidden text-xs font-semibold sm:inline">Tema</span><ChevronDown className="size-3" /></button>
-          {themeOpen && <div role="group" aria-label="Escolha o tema visual" className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-cyan-700/60 bg-[#071728] p-2 shadow-2xl">
-            {([ ["escuro", "Escuro original", "#071525"], ["azul", "Azul Dia", "#255578"], ["grafite", "Grafite", "#405263"], ["claro", "Claro", "#f3f8fd"] ] as const).map(([key, label, cor]) => <button key={key} type="button" aria-pressed={tema === key} onClick={() => mudarTema(key)} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm text-slate-100 hover:bg-cyan-900/30"><span className="size-5 rounded-full border border-slate-400/50" style={{ backgroundColor: cor }} /><span className="flex-1">{label}</span>{tema === key && <Check className="size-4 text-emerald-400" />}</button>)}
-            <p className="px-2 py-1 text-[10px] text-slate-400">A preferência fica salva neste dispositivo.</p>
+        <div ref={themeRef} className="relative ml-auto">
+          <Button variant="outline" type="button" aria-label="Trocar tema da plataforma" aria-expanded={themeOpen} aria-haspopup="true" onClick={() => { setThemeOpen(v => !v); setProfileOpen(false); }} className="wow-theme-trigger gap-2 rounded-lg px-3 py-2"><Palette className="size-4" /><span className="hidden text-xs font-semibold sm:inline">Tema</span><ChevronDown className="size-3" /></Button>
+          {themeOpen && <div role="group" aria-label="Escolha o tema visual" className="wow-theme-menu absolute right-0 top-full z-50 mt-2 w-56 rounded-lg border p-2 shadow-xl">
+            {([ ["escuro", "Escuro original"], ["azul", "Azul marinho"], ["grafite", "Grafite"], ["claro", "Claro"] ] as const).map(([key, label]) => <Button variant="ghost" key={key} type="button" aria-pressed={tema === key} onClick={() => mudarTema(key)} className="wow-theme-option h-10 w-full justify-start gap-3 rounded-md px-2 text-left text-sm"><span aria-hidden="true" className={`wow-theme-swatch wow-theme-swatch-${key} size-5 shrink-0 rounded-full`} /><span className="flex-1">{label}</span>{tema === key && <Check className="wow-theme-check size-4" />}</Button>)}
+            <p className="wow-theme-note px-2 py-1 text-[10px]">A preferência fica salva neste dispositivo.</p>
           </div>}
         </div>
         <div ref={profileRef} className="relative">

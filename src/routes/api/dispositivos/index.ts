@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { deviceAllowed, isDeviceAdmin, registerOrCheckDevice } from "@/lib/device-access.server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { DeviceDatabase } from "@/lib/device-database";
+
+const deviceAdmin = supabaseAdmin as unknown as SupabaseClient<DeviceDatabase>;
 
 function json(body: unknown, status = 200, cookie?: string | null) {
   return new Response(JSON.stringify(body), { status, headers: {
@@ -26,7 +30,7 @@ export const Route = createFileRoute("/api/dispositivos/")({
         const admin = await isDeviceAdmin(user.id);
         if (new URL(request.url).searchParams.get("admin") === "1") {
           if (!admin) return json({ error: "unauthorized" }, 403);
-          const { data, error } = await supabaseAdmin.from("device_access")
+          const { data, error } = await deviceAdmin.from("device_access")
             .select("id,user_id,device_type,user_agent,status,created_at,last_seen_at").order("created_at", { ascending: false }).limit(200);
           if (error) throw error;
           const ids = [...new Set((data ?? []).map(r => r.user_id))];
@@ -46,11 +50,11 @@ export const Route = createFileRoute("/api/dispositivos/")({
       if (!body || typeof body.deviceId !== "string" || !/^[0-9a-f-]{36}$/i.test(body.deviceId) || !["approve", "revoke", "deny"].includes(String(body.action))) return json({ error: "invalid_request" }, 400);
       try {
         if (body.action === "approve") {
-          const { data, error } = await supabaseAdmin.rpc("approve_device_access", { p_device_id: body.deviceId, p_admin_id: user.id });
+          const { data, error } = await deviceAdmin.rpc("approve_device_access", { p_device_id: body.deviceId, p_admin_id: user.id });
           if (error) throw error;
           return json({ ok: data === true });
         }
-        const { error } = await supabaseAdmin.from("device_access").update({ status: "revoked", decided_at: new Date().toISOString(), decided_by: user.id }).eq("id", body.deviceId);
+        const { error } = await deviceAdmin.from("device_access").update({ status: "revoked", decided_at: new Date().toISOString(), decided_by: user.id }).eq("id", body.deviceId);
         if (error) throw error;
         return json({ ok: true });
       } catch { return json({ error: "action_failed" }, 503); }

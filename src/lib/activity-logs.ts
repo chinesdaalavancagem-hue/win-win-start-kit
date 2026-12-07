@@ -23,7 +23,7 @@ export function registrarAtividade(
       await supabase.from("activity_logs").insert({
         user_id: userId,
         action,
-        details: details as import("@/integrations/supabase/types").Json,
+        details: details as { [key: string]: import("@/integrations/supabase/types").Json | undefined },
       });
     } catch {
       // Falha de registro nunca atrapalha o usuário.

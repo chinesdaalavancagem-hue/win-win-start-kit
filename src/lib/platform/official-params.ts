@@ -16,7 +16,7 @@ export type OfficialParamsPayload = {
   assets: Record<AssetKey, { params: Record<string, unknown>; days: OfficialDay[]; mesaConfig?: MesaPersonalizada; avaliacaoDias?: number }>;
 };
 
-const isNum = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
 /** Monta o JSON oficial: só parâmetros e plano diário, nunca saldos, depósitos, histórico ou logs. */
 export function buildOfficialParams(state: State, exportedAt = new Date().toISOString(), mesaFuturos?: MesaFuturos): OfficialParamsPayload {

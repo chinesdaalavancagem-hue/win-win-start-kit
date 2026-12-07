@@ -12,76 +12,166 @@ html::-webkit-scrollbar-track { background: transparent; }
 .wow-thin-scrollbar::-webkit-scrollbar-thumb { background: #25435d; border-radius: 12px; }
 .wow-thin-scrollbar::-webkit-scrollbar-track { background: transparent; }
 
-/* Temas de leitura da área autenticada. Não alteram números nem estilos do login.
-   A interface legada usa fundos hexadecimais fixos; estas regras os harmonizam
-   com a paleta selecionada sem modificar centenas de componentes operacionais. */
-.wow-theme { transition: background-color 180ms ease, color 180ms ease; }
+/* Alternate themes use role-based tokens. The original trading palette is untouched.
+   The compatibility selectors translate fixed legacy colors at the theme boundary. */
+.wow-theme {
+  --wow-menu: oklch(0.20 0.038 245);
+  --wow-menu-text: oklch(0.94 0.015 240);
+  --wow-menu-muted: oklch(0.69 0.025 240);
+  --wow-menu-border: oklch(0.37 0.06 230);
+  --wow-menu-hover: oklch(0.27 0.04 240);
+  --wow-selected: oklch(0.82 0.15 175);
+  --wow-swatch-escuro: oklch(0.19 0.04 250);
+  --wow-swatch-azul: oklch(0.32 0.08 255);
+  --wow-swatch-grafite: oklch(0.31 0.008 260);
+  --wow-swatch-claro: oklch(0.97 0.004 250);
+}
 .wow-theme-azul {
-  --wow-page: #173b57; --wow-surface: #245371; --wow-header: #163850;
-  --background: oklch(0.34 0.052 235); --card: oklch(0.42 0.05 235);
-  --popover: oklch(0.42 0.05 235); --input: oklch(0.45 0.045 235);
-  --border: oklch(0.61 0.045 235); --muted: oklch(0.42 0.04 235);
-  --muted-foreground: oklch(0.86 0.02 235); --foreground: oklch(0.98 0.005 230);
+  color-scheme: dark;
+  --background: oklch(0.19 0.035 255);
+  --card: oklch(0.24 0.041 255);
+  --section: oklch(0.215 0.038 255);
+  --wow-header: oklch(0.20 0.039 255);
+  --wow-field: oklch(0.18 0.029 255);
+  --border: oklch(0.35 0.043 255);
+  --input: oklch(0.40 0.049 255);
+  --foreground: oklch(0.94 0.012 250);
+  --muted-foreground: oklch(0.72 0.028 250);
+  --primary: oklch(0.80 0.12 215);
+  --accent: oklch(0.29 0.053 245);
+  --wow-secondary: oklch(0.81 0.055 255);
+  --wow-action: oklch(0.55 0.19 260);
+  --wow-shadow: oklch(0.10 0.03 255 / 0.24);
 }
 .wow-theme-grafite {
-  --wow-page: #2a3c47; --wow-surface: #354d5a; --wow-header: #293e49;
-  --background: oklch(0.34 0.02 235); --card: oklch(0.42 0.018 235);
-  --popover: oklch(0.42 0.018 235); --input: oklch(0.46 0.02 235);
-  --border: oklch(0.62 0.018 235); --muted: oklch(0.43 0.018 235);
-  --muted-foreground: oklch(0.86 0.01 235); --foreground: oklch(0.98 0.005 230);
+  color-scheme: dark;
+  --background: oklch(0.155 0.003 260);
+  --card: oklch(0.225 0.006 260);
+  --section: oklch(0.195 0.005 260);
+  --wow-header: oklch(0.18 0.004 260);
+  --wow-field: oklch(0.16 0.003 260);
+  --border: oklch(0.33 0.008 260);
+  --input: oklch(0.39 0.009 260);
+  --foreground: oklch(0.94 0.004 260);
+  --muted-foreground: oklch(0.72 0.01 260);
+  --primary: oklch(0.81 0.11 185);
+  --accent: oklch(0.28 0.019 185);
+  --wow-secondary: oklch(0.81 0.016 260);
+  --wow-action: oklch(0.48 0.075 220);
+  --wow-shadow: oklch(0.05 0 0 / 0.24);
 }
 .wow-theme-claro {
-  --wow-page: #eaf2fa; --wow-surface: #ffffff; --wow-header: #d9e9f5;
-  --background: oklch(0.97 0.009 240); --card: oklch(1 0 0);
-  --popover: oklch(1 0 0); --input: oklch(0.96 0.012 240);
-  --border: oklch(0.78 0.027 240); --muted: oklch(0.93 0.012 240);
-  --muted-foreground: oklch(0.4 0.027 240); --foreground: oklch(0.24 0.035 240);
-  --card-foreground: oklch(0.24 0.035 240); --popover-foreground: oklch(0.24 0.035 240);
-  --primary: oklch(0.48 0.12 225); --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.92 0.017 235); --secondary-foreground: oklch(0.24 0.035 240);
-  --market-up: oklch(0.45 0.15 155); --market-down: oklch(0.51 0.19 25);
+  color-scheme: light;
+  --background: oklch(0.965 0.003 250);
+  --card: oklch(0.995 0.001 250);
+  --section: oklch(0.95 0.004 250);
+  --wow-header: oklch(0.985 0.002 250);
+  --wow-field: oklch(0.995 0.001 250);
+  --border: oklch(0.85 0.009 250);
+  --input: oklch(0.72 0.018 250);
+  --foreground: oklch(0.27 0.022 250);
+  --muted-foreground: oklch(0.48 0.023 250);
+  --primary: oklch(0.43 0.09 220);
+  --accent: oklch(0.93 0.022 220);
+  --wow-secondary: oklch(0.41 0.048 255);
+  --wow-action: oklch(0.48 0.15 255);
+  --wow-shadow: oklch(0.27 0.02 250 / 0.07);
 }
-.wow-theme:not(.wow-theme-escuro) { background: var(--wow-page) !important; }
-.wow-theme-claro :is([class*='bg-[#'], [class*='bg-[radial-gradient'], [class*='bg-[linear-gradient']):not(.fixed) {
-  background-color: var(--wow-surface) !important;
-  background-image: none !important;
+.wow-theme:is(.wow-theme-azul, .wow-theme-grafite, .wow-theme-claro) {
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--section);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--section);
+  --accent-foreground: var(--primary);
+  --primary-foreground: var(--background);
+  --ring: var(--primary);
+  --wow-on-action: oklch(0.99 0 0);
+  --market-up: oklch(0.79 0.15 165);
+  --market-down: oklch(0.75 0.18 15);
+  --brand-gold: oklch(0.83 0.12 85);
+  --brand-violet: oklch(0.78 0.11 300);
+  --wow-profit-bg: color-mix(in oklab, var(--market-up) 9%, var(--card));
+  --wow-loss-bg: color-mix(in oklab, var(--market-down) 9%, var(--card));
+  --wow-gold-bg: color-mix(in oklab, var(--brand-gold) 10%, var(--card));
+  --wow-profit-border: color-mix(in oklab, var(--market-up) 35%, var(--border));
+  --wow-loss-border: color-mix(in oklab, var(--market-down) 35%, var(--border));
+  --wow-menu: var(--card);
+  --wow-menu-text: var(--foreground);
+  --wow-menu-muted: var(--muted-foreground);
+  --wow-menu-border: var(--border);
+  --wow-menu-hover: var(--accent);
+  --wow-selected: var(--primary);
+  background: var(--background);
+  color: var(--foreground);
 }
-.wow-theme:not(.wow-theme-escuro) > header { background: var(--wow-header) !important; }
+.wow-theme-claro {
+  --market-up: oklch(0.43 0.10 165);
+  --market-down: oklch(0.48 0.17 15);
+  --brand-gold: oklch(0.47 0.095 80);
+  --brand-violet: oklch(0.48 0.14 300);
+}
+/* Swatches stay independent of the selected palette. */
+.wow-theme-swatch { border: 1px solid var(--wow-menu-border); }
+.wow-theme-swatch-escuro { background: var(--wow-swatch-escuro); }
+.wow-theme-swatch-azul { background: var(--wow-swatch-azul); }
+.wow-theme-swatch-grafite { background: var(--wow-swatch-grafite); }
+.wow-theme-swatch-claro { background: var(--wow-swatch-claro); }
+.wow-theme-trigger, .wow-theme-menu {
+  background: var(--wow-menu); color: var(--wow-menu-text); border-color: var(--wow-menu-border);
+}
+.wow-theme-option { color: var(--wow-menu-text); }
+.wow-theme-option:hover, .wow-theme-option[aria-pressed='true'] { background: var(--wow-menu-hover); }
+.wow-theme-option:focus-visible, .wow-theme-trigger:focus-visible { outline: 2px solid var(--wow-selected); outline-offset: 2px; }
+.wow-theme-check { color: var(--wow-selected); }
+.wow-theme-note { color: var(--wow-menu-muted); }
+/* Scoped legacy bridge: no changes to trading data, geometry or original theme. */
+.wow-theme:not(.wow-theme-escuro) :is([class*='bg-[#'], [class*='from-[#'], [class*='bg-[linear-gradient'], [class*='bg-[radial-gradient'], .bg-slate-900, .bg-slate-950) {
+  background: var(--card) !important;
+}
+.wow-theme:not(.wow-theme-escuro) > header,
 .wow-theme:not(.wow-theme-escuro) aside[aria-label='Navegação principal'] { background: var(--wow-header) !important; }
-.wow-theme-claro [class*='border-cyan-'] { border-color: #a9c7dc !important; }
-.wow-theme-azul .platform-day-card { background: #173653 !important; border-color: #5485a3 !important; }
-.wow-theme-grafite .platform-day-card { background: #344957 !important; border-color: #8297a5 !important; }
-.wow-theme-azul .platform-day-card > .grid > div { background: #0b2235 !important; border-color: #416983 !important; }
-.wow-theme-grafite .platform-day-card > .grid > div { background: #1d303c !important; border-color: #526d7b !important; }
-.wow-theme-azul .platform-day-card :is(input, select), .wow-theme-grafite .platform-day-card :is(input, select) { background: #315c77 !important; color: #fff !important; border-color: #5388a5 !important; }
-.wow-theme-claro { color: #193249 !important; }
-.wow-theme-claro :is([class*='text-slate-'], [class*='text-blue-100'], [class*='text-white']) { color: #193249 !important; }
-.wow-theme-claro :is([class*='text-cyan-'], [class*='text-sky-']) { color: #09668b !important; }
-.wow-theme-claro [class*='text-emerald-'] { color: #087447 !important; }
-.wow-theme-claro [class*='text-rose-'] { color: #bc2847 !important; }
-.wow-theme-claro [class*='text-amber-'] { color: #956114 !important; }
-.wow-theme-claro :is(input, select, textarea) { background: #fff !important; color: #193249 !important; border-color: #9bb9d0 !important; }
-.wow-theme-claro :is(input, textarea)::placeholder { color: #607c93; }
-.wow-theme-claro :is([class*='hover:bg-blue-']:hover, [class*='hover:bg-cyan-']:hover) { background-color: #dbeaf5 !important; }
-.wow-theme-claro svg text { fill: #435d75 !important; }
-.wow-theme-claro [class*='bg-emerald-'] { background-color: #e2f3ed; }
-.wow-theme-claro [class*='bg-rose-'] { background-color: #ffebee; }
-/* Os quatro campos de cada card têm gradientes escuros fixos no Dark original.
-   No modo claro, cada bloco recebe fundo próprio e contraste consistente. */
-.wow-theme-claro .platform-day-card { background: #ffffff !important; border-color: #8db7d4 !important; color: #18354b !important; }
-.wow-theme-claro .platform-day-card > .grid > div { background: #edf5fc !important; border-color: #a4c4da !important; color: #17354d !important; }
-.wow-theme-claro .platform-day-card > .grid > div :is([class*='text-slate-'], [class*='text-blue-']) { color: #294b63 !important; }
-.wow-theme-claro .platform-day-card :is(input, select, textarea) { background: #fff !important; color: #102e44 !important; border: 1px solid #91b8d1 !important; }
-.wow-theme-claro .platform-day-card [class*='bg-rose-950'] { background: #ffebee !important; color: #ab2341 !important; }
-.wow-theme-claro .platform-day-card [class*='bg-emerald-950'] { background: #e0f6ed !important; color: #086b49 !important; }
-.wow-theme-claro .platform-day-card > .mt-2.flex { background: #e0f7ea !important; background-image: none !important; border-color: #23a16d !important; }
-.wow-theme-claro .platform-day-card > .mt-2.flex p { color: #144b3d !important; text-shadow: none !important; }
-.wow-theme-claro .platform-day-card > .mt-2.flex[class*='border-rose-'] { background: #ffebee !important; border-color: #db7890 !important; }
-.wow-theme-claro .platform-day-card > .mt-2.flex[class*='border-rose-'] p { color: #842b42 !important; }
-.wow-theme-claro .platform-day-card > .mt-2.flex[class*='border-rose-'] > p { color: #b32948 !important; }
-.wow-theme-claro .platform-day-card > details { background: #f3f8fc !important; border-color: #b6ccdb !important; }
-.wow-theme-claro .platform-day-card > details > summary { color: #13678a !important; }
-.wow-theme-claro .platform-day-card [class*='bg-gradient-to-']:not(.bg-blue-600) { background-image: none !important; }
+.wow-theme:not(.wow-theme-escuro) :is([class*='border-cyan-'], [class*='border-blue-'], [class*='border-sky-'], [class*='border-slate-'], [class*='border-white']) { border-color: var(--border) !important; }
+.wow-theme:not(.wow-theme-escuro) :is([class*='text-slate-1'], [class*='text-slate-2'], [class*='text-slate-3'], .text-white, [class*='text-blue-1'], [class*='text-cyan-1']) { color: var(--foreground) !important; }
+.wow-theme:not(.wow-theme-escuro) :is([class*='text-slate-4'], [class*='text-slate-5'], [class*='text-slate-6'], [class*='text-blue-2']) { color: var(--muted-foreground) !important; }
+.wow-theme:not(.wow-theme-escuro) :is([class*='text-cyan-2'], [class*='text-cyan-3'], [class*='text-cyan-4'], [class*='text-sky-'], [class*='text-teal-']) { color: var(--primary) !important; }
+.wow-theme:not(.wow-theme-escuro) :is([class*='text-blue-3'], [class*='text-blue-4']) { color: var(--wow-secondary) !important; }
+.wow-theme:not(.wow-theme-escuro) :is([class*='text-emerald-'], [class*='text-green-']) { color: var(--market-up) !important; }
+.wow-theme:not(.wow-theme-escuro) :is([class*='text-rose-'], [class*='text-red-']) { color: var(--market-down) !important; }
+.wow-theme:not(.wow-theme-escuro) :is([class*='text-amber-'], [class*='text-yellow-']) { color: var(--brand-gold) !important; }
+.wow-theme:not(.wow-theme-escuro) :is([class*='text-violet-'], [class*='text-purple-']) { color: var(--brand-violet) !important; }
+.wow-theme:not(.wow-theme-escuro) :is([class*='bg-cyan-9'], [class*='bg-blue-9'], [class*='bg-cyan-4/'], [class*='bg-teal-7/']) { background: var(--accent) !important; }
+.wow-theme:not(.wow-theme-escuro) :is([class*='bg-emerald-9'], [class*='bg-emerald-4/'], [class*='bg-emerald-5/']) { background: var(--wow-profit-bg) !important; }
+.wow-theme:not(.wow-theme-escuro) :is([class*='bg-rose-9'], [class*='bg-red-9']) { background: var(--wow-loss-bg) !important; }
+.wow-theme:not(.wow-theme-escuro) [class*='bg-amber-9'] { background: var(--wow-gold-bg) !important; }
+.wow-theme:not(.wow-theme-escuro) [class*='border-emerald-'] { border-color: var(--wow-profit-border) !important; }
+.wow-theme:not(.wow-theme-escuro) [class*='border-rose-'] { border-color: var(--wow-loss-border) !important; }
+.wow-theme:not(.wow-theme-escuro) :is(button, a)[class*='hover:bg-']:hover { background-color: var(--accent) !important; }
+.wow-theme:not(.wow-theme-escuro) .platform-day-card { background: var(--card) !important; border-color: var(--border) !important; box-shadow: 0 2px 6px var(--wow-shadow); }
+.wow-theme:not(.wow-theme-escuro) .platform-day-card > .grid > div { background: var(--section) !important; border-color: var(--border) !important; }
+.wow-theme:not(.wow-theme-escuro) .platform-day-card > details { background: var(--section) !important; }
+.wow-theme:not(.wow-theme-escuro) :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+  background: var(--wow-field) !important; color: var(--foreground) !important;
+  border: 1px solid var(--input) !important; box-shadow: none;
+  caret-color: var(--primary);
+}
+.wow-theme:not(.wow-theme-escuro) :is(input, select, textarea):focus-visible { border-color: var(--primary) !important; outline: 2px solid color-mix(in oklab, var(--primary) 25%, transparent); outline-offset: 1px; }
+.wow-theme:not(.wow-theme-escuro) :is(input, textarea)::placeholder { color: var(--muted-foreground); opacity: 1; }
+.wow-theme:not(.wow-theme-escuro) .platform-day-card > .mt-2.flex { background: var(--wow-profit-bg) !important; border-color: var(--wow-profit-border) !important; }
+.wow-theme:not(.wow-theme-escuro) .platform-day-card > .mt-2.flex[class*='border-rose-'] { background: var(--wow-loss-bg) !important; border-color: var(--wow-loss-border) !important; }
+.wow-theme:not(.wow-theme-escuro) .platform-day-card > .mt-2.flex p { text-shadow: none !important; }
+/* Filled controls always retain their own high-contrast foreground. */
+.wow-theme:not(.wow-theme-escuro) :is(.bg-blue-600, .bg-blue-500, button.bg-cyan-600, button.bg-cyan-500) { background: var(--wow-action) !important; color: var(--wow-on-action) !important; }
+.wow-theme:not(.wow-theme-escuro) :is(.bg-blue-600, .bg-blue-500, button.bg-cyan-600, button.bg-cyan-500) * { color: inherit !important; }
+.wow-theme:not(.wow-theme-escuro) :is(button.bg-cyan-200, button.bg-cyan-300, button.bg-amber-400) { color: var(--background) !important; }
+.wow-theme:not(.wow-theme-escuro) a[aria-label='Falar com o suporte pelo Telegram'] { background: var(--wow-action) !important; color: var(--wow-on-action) !important; box-shadow: 0 4px 12px var(--wow-shadow); }
+.wow-theme:not(.wow-theme-escuro) a[aria-label='Falar com o suporte pelo Telegram'] * { color: inherit !important; }
+.wow-theme-claro [class*='shadow-'] { box-shadow: 0 2px 8px var(--wow-shadow); }
+.wow-theme-claro svg text { fill: var(--muted-foreground) !important; }
+.wow-theme:not(.wow-theme-escuro) .wow-thin-scrollbar { scrollbar-color: var(--input) transparent; }
+.wow-theme:not(.wow-theme-escuro) .wow-thin-scrollbar::-webkit-scrollbar-thumb { background: var(--input); }
+@media (prefers-reduced-motion: reduce) { .wow-theme *, .wow-theme *::before, .wow-theme *::after { transition: none !important; } }
 
 @custom-variant dark (&:is(.dark *));
 

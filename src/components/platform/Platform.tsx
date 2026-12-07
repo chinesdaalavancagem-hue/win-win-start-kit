@@ -757,7 +757,7 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
                   <span className="text-[11px] text-slate-400">{faseRows.length} {faseRows.length === 1 ? "dia" : "dias"}</span>
                 </div>
                 <div className={cn("grid items-start gap-3", mesaAtiva === "vest" ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2")}>
-                  {faseRows.map((r) => <DayCard key={r.i} row={r} asset={asset} assetKey={assetKey} bancaId={bancaAtivaId} contaMesa={contaMesa} mesa={mesaAtiva} nomeMesa={mesasDisponiveis[mesaAtiva]?.nome} consistenciaAvaliacaoMesa={mesasDisponiveis[mesaAtiva]?.consistencia} consistenciaFinanciadaMesa={mesasDisponiveis[mesaAtiva]?.consistenciaFinanciada} avaliacaoDias={avaliacaoDias} mutate={mutate} excedenteAtualSacavel={excedenteAtualSacavel} />)}
+                  {faseRows.map((r) => <DayCard key={r.i} row={r} asset={asset} assetKey={assetKey} bancaId={bancaAtivaId} contaMesa={contaMesa} mesa={mesaAtiva} {...(mesasDisponiveis[mesaAtiva] ? { nomeMesa: mesasDisponiveis[mesaAtiva].nome, consistenciaAvaliacaoMesa: mesasDisponiveis[mesaAtiva].consistencia, consistenciaFinanciadaMesa: mesasDisponiveis[mesaAtiva].consistenciaFinanciada } : {})} avaliacaoDias={avaliacaoDias} mutate={mutate} excedenteAtualSacavel={excedenteAtualSacavel} />)}
                 </div>
               </section>;
             })}
@@ -1266,7 +1266,7 @@ function Historico({ state, mutate, bancas, bancasGlobais, mesaAtiva, bancaAtiva
           {bancas?.map((b) => <option key={b.id} value={b.id}>{b.nome}</option>)}
         </select>
       </label>}
-      <HistoricoSaques bancas={filtradas} state={state} bancaAtivaId={bancaAtivaId} mutate={mutate} />
+      <HistoricoSaques {...(filtradas ? { bancas: filtradas } : {})} state={state} {...(bancaAtivaId ? { bancaAtivaId } : {})} mutate={mutate} />
       <HistoricoCiclos bancas={filtradas} state={state} bancaAtivaId={bancaAtivaId} />
       <Chart state={estadoHistorico} />
       <Simulador state={estadoHistorico} />
@@ -1876,8 +1876,8 @@ function CaixaPanel({ asset, state, bancasGlobais, bancaAtivaId, assetKey, bonus
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div><p className="text-[11px] text-slate-400">Diferença no dinheiro próprio</p><p className={cn("font-mono text-lg font-bold", r.totalDepositado > aporteUnico.depositoInicial ? "text-emerald-300" : "text-slate-100")}>{money(r.totalDepositado - aporteUnico.depositoInicial)}</p></div>
           <div><p className="text-[11px] text-slate-400">Bônus do aporte único</p><p className="font-mono text-lg font-bold text-amber-200">{money(aporteUnico.bonusGanho)}</p></div>
-          <div><p className="text-[11px] text-slate-400">Perda própria no cenário único</p><p className="font-mono text-lg font-bold text-rose-200">{money(aporteUnico.perdaPropriaTotal)}</p></div>
-          <div><p className="text-[11px] text-slate-400">Saldo próprio recuperável</p><p className="font-mono text-lg font-bold text-emerald-200">{money(aporteUnico.proprioRecuperavel)}</p></div>
+          <div><p className="text-[11px] text-slate-400">Perda própria no cenário único</p><p className="font-mono text-lg font-bold text-rose-200">{aporteUnico.perdaPropriaTotal === undefined ? "—" : money(aporteUnico.perdaPropriaTotal)}</p></div>
+          <div><p className="text-[11px] text-slate-400">Saldo próprio recuperável</p><p className="font-mono text-lg font-bold text-emerald-200">{aporteUnico.proprioRecuperavel === undefined ? "—" : money(aporteUnico.proprioRecuperavel)}</p></div>
         </div>
         <div className="mt-4 overflow-x-auto rounded-lg border border-cyan-950/80">
           <table className="w-full min-w-[650px] text-xs">

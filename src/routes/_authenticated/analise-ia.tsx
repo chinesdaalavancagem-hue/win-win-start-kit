@@ -9,7 +9,7 @@ const money = (value: number) => value.toLocaleString("pt-BR", { style: "currenc
 const assetLabels: Record<AssetKey, string> = { nasdaq: "Nasdaq", ouro: "Gold", saque2: "Saque 2" };
 
 export const Route = createFileRoute("/_authenticated/analise-ia")({
-  head: () => ({ meta: [{ title: "Análise de risco com IA — Win or Win" }] }),
+  head: () => ({ meta: [{ title: "Análise de risco com IA — Win or Win" }, { name: "description", content: "Avalie exposição, margem e riscos do plano operacional Win or Win." }, { property: "og:title", content: "Análise de risco com IA — Win or Win" }, { property: "og:description", content: "Avalie exposição, margem e riscos do plano operacional Win or Win." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: AnaliseIA,
 });
 

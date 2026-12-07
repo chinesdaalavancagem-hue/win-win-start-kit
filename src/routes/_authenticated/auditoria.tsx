@@ -8,7 +8,7 @@ export const Route = createFileRoute("/_authenticated/auditoria")({
   beforeLoad: async ({ context }) => {
     if (!(await requireAdmin(context.user.id))) throw redirect({ to: "/plataforma" });
   },
-  head: () => ({ meta: [{ title: "Auditoria da Master — Win or Win" }, { name: "description", content: "Histórico de acessos, alterações e eventos da plataforma." }] }),
+  head: () => ({ meta: [{ title: "Auditoria da Master — Win or Win" }, { name: "description", content: "Histórico de acessos, alterações e eventos da plataforma." }, { property: "og:title", content: "Auditoria da Master — Win or Win" }, { property: "og:description", content: "Consulte os registros de atividade da plataforma Win or Win." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Auditoria,
 });
 
