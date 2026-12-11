@@ -9,7 +9,7 @@ export function precosFuturos(entrada: number, alvo: number, stop: number, tick:
 }
 export type AtivoCfd = "XAUUSD" | "NASDAQ";
 export interface EntradaCfd { ativo: AtivoCfd; direcao: "compra" | "venda"; entrada: number; lotes: number; alvo: number; stop: number; saldoProprio: number; bonus: number; alavancagem: number; stopoutPct: number; }
-export interface ResultadoCfd { margem: number; capitalOperacional: number; patrimonioInicial: number; margemLivre: number; nivelMargem: number; ganhoAlvo: number; perdaStop: number; precoAlvo: number; precoStop: number; precoStopOut: number | null; distanciaStopStopOut: number | null; valorPorPonto: number; }
+export interface ResultadoCfd { margem: number; capitalOperacional: number; patrimonioInicial: number; margemLivre: number; nivelMargem: number; ganhoAlvo: number; perdaStop: number; prejuizoStopOut: number; precoAlvo: number; precoStop: number; precoStopOut: number | null; distanciaStopStopOut: number | null; valorPorPonto: number; }
 export function calcularCfd(v: EntradaCfd): ResultadoCfd | null {
   const nums = [v.entrada,v.lotes,v.alvo,v.stop,v.saldoProprio,v.bonus,v.alavancagem,v.stopoutPct];
   if (!nums.every(Number.isFinite) || v.entrada <= 0 || v.lotes <= 0 || v.alvo <= 0 || v.stop <= 0 || v.saldoProprio < 0 || v.bonus < 0 || v.alavancagem <= 0 || v.stopoutPct < 0 || v.stopoutPct > 100 || v.saldoProprio + v.bonus <= 0) return null;
@@ -25,7 +25,7 @@ export function calcularCfd(v: EntradaCfd): ResultadoCfd | null {
   const precoStopOut = v.direcao === "compra" ? v.entrada - distanciaStopOut : v.entrada + distanciaStopOut;
   return {
     margem, capitalOperacional, patrimonioInicial: capitalOperacional, margemLivre: capitalOperacional - margem, nivelMargem,
-    ganhoAlvo: Math.abs(v.alvo - v.entrada) * valorPorPonto, perdaStop: Math.abs(v.stop - v.entrada) * valorPorPonto,
+    ganhoAlvo: Math.abs(v.alvo - v.entrada) * valorPorPonto, perdaStop: Math.abs(v.stop - v.entrada) * valorPorPonto, prejuizoStopOut: Math.max(0, perdaAteStopOut),
     precoAlvo: v.alvo, precoStop: v.stop, precoStopOut: precoStopOut > 0 ? precoStopOut : null,
     distanciaStopStopOut: precoStopOut > 0 ? Math.abs(v.stop - precoStopOut) : null, valorPorPonto,
   };
