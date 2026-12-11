@@ -43,7 +43,7 @@ export function SimulacaoFuturos() {
     const values = [numero(entradaCfd), numero(alvoCfd), numero(stopCfd), numero(lotesCfd), numero(saldoProprio), numero(bonus), numero(alavancagem), numero(stopoutPct)];
     if (values.some(v => v === null)) return null;
     const [price, target, loss, lots, own, credit, leverage, stopout] = values as number[];
-    return calcularCfd({ativo:ativoCfd,direcao:direcaoCfd,entrada:price,lotes,alvo:target,stop:loss,saldoProprio:own,bonus:credit,alavancagem:leverage,stopoutPct:stopout});
+    return calcularCfd({ativo:ativoCfd,direcao:direcaoCfd,entrada:price,lotes:lots,alvo:target,stop:loss,saldoProprio:own,bonus:credit,alavancagem:leverage,stopoutPct:stopout});
   }, [ativoCfd,direcaoCfd,entradaCfd,alvoCfd,stopCfd,lotesCfd,saldoProprio,bonus,alavancagem,stopoutPct]);
 
   const dinheiro = (ticks: number | null) => ticks === null ? null : ticks * valorTick * (qtd ?? 0);
