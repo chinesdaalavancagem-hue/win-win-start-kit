@@ -20,9 +20,9 @@ export function SimulacaoFuturos() {
   const [stopFinanceiro, setStopFinanceiro] = useState('');
   const [ativoCfd, setAtivoCfd] = useState<AtivoCfd>('XAUUSD');
   const [direcaoCfd, setDirecaoCfd] = useState<'compra' | 'venda'>('compra');
-  const [entradaCfd, setEntradaCfd] = useState('');
-  const [alvoCfd, setAlvoCfd] = useState('');
-  const [stopCfd, setStopCfd] = useState('');
+  const [entradaCfd, setEntradaCfd] = useState('4000');
+  const [alvoCfd, setAlvoCfd] = useState('4010');
+  const [stopCfd, setStopCfd] = useState('3990');
   const [lotesCfd, setLotesCfd] = useState('0.10');
   const [saldoProprio, setSaldoProprio] = useState('');
   const [bonus, setBonus] = useState('');
@@ -79,9 +79,9 @@ export function SimulacaoFuturos() {
       </div> : <p className="mt-4 text-sm text-amber-200">Informe uma entrada válida, quantidade inteira de micros contratos e o alvo ou stop para calcular.</p>}
       <p className="mt-3 text-xs text-slate-400">Valores brutos, sem taxas, comissões ou slippage. Preços calculados, sem cotação ao vivo.</p>
     </> : <>
-      <p className="mt-2 text-sm text-slate-300">Simule margem, resultado no alvo e no stop e o preço estimado em que a corretora executaria o Stop Out. Saldo próprio e bônus contam juntos como capital operacional.</p>
+      <p className="mt-2 text-sm text-slate-300">Informe o lote, o capital próprio, o bônus, a alavancagem e o nível de Stop Out. Os preços são apenas referências para estimar a margem e o preço aproximado do encerramento; você pode editá-los.</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <label>Ativo<select className={campo} value={ativoCfd} onChange={e => setAtivoCfd(e.target.value as AtivoCfd)}><option value="XAUUSD">XAUUSD · Ouro</option><option value="NASDAQ">Nasdaq CFD</option></select></label>
+        <label>Ativo<select className={campo} value={ativoCfd} onChange={e => { const next = e.target.value as AtivoCfd; setAtivoCfd(next); const base = next === 'XAUUSD' ? 4000 : 20000; setEntradaCfd(String(base)); setAlvoCfd(String(base + 10)); setStopCfd(String(base - 10)); }}><option value="XAUUSD">XAUUSD · Ouro</option><option value="NASDAQ">Nasdaq CFD</option></select></label>
         <label>Direção<select className={campo} value={direcaoCfd} onChange={e => setDirecaoCfd(e.target.value as 'compra' | 'venda')}><option value="compra">Compra</option><option value="venda">Venda</option></select></label>
         {campoCfd('Preço de entrada',entradaCfd,setEntradaCfd,'Ex.: 4200,00')}
         {campoCfd('Quantidade de lotes',lotesCfd,setLotesCfd,'Ex.: 0,10')}
@@ -96,17 +96,19 @@ export function SimulacaoFuturos() {
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl border border-cyan-900 bg-[#091a20] p-3"><span className="text-xs text-slate-400">Capital operacional</span><strong className="mt-1 block text-lg text-cyan-200">US$ {formatar(resultadoCfd.capitalOperacional)}</strong><span className="text-[11px] text-slate-500">Saldo próprio + bônus</span></div>
           <div className="rounded-xl border border-cyan-900 bg-[#091a20] p-3"><span className="text-xs text-slate-400">Margem necessária</span><strong className="mt-1 block text-lg text-cyan-200">US$ {formatar(resultadoCfd.margem)}</strong></div>
-          <div className="rounded-xl border border-cyan-900 bg-[#091a20] p-3"><span className="text-xs text-slate-400">Margem livre inicial</span><strong className="mt-1 block text-lg text-cyan-200">US$ {formatar(resultadoCfd.margemLivre)}</strong></div>
-          <div className="rounded-xl border border-cyan-900 bg-[#091a20] p-3"><span className="text-xs text-slate-400">Nível de margem inicial</span><strong className="mt-1 block text-lg text-cyan-200">{formatar(resultadoCfd.nivelMargem)}%</strong></div>
         </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-emerald-700 p-3 text-emerald-300"><span className="text-xs">Preço do Take Profit</span><strong className="mt-1 block text-xl">{formatar(resultadoCfd.precoAlvo)}</strong><span className="text-xs">Resultado: +US$ {formatar(resultadoCfd.ganhoAlvo)}</span></div>
-          <div className="rounded-xl border border-rose-700 p-3 text-rose-300"><span className="text-xs">Preço do Stop Loss</span><strong className="mt-1 block text-xl">{formatar(resultadoCfd.precoStop)}</strong><span className="text-xs">Resultado: -US$ {formatar(resultadoCfd.perdaStop)}</span></div>
-          <div className="rounded-xl border border-amber-700 p-3 text-amber-200"><span className="text-xs">Preço estimado do Stop Out</span><strong className="mt-1 block text-xl">{resultadoCfd.precoStopOut === null ? 'Fora da faixa positiva' : formatar(resultadoCfd.precoStopOut)}</strong><span className="text-xs">{resultadoCfd.distanciaStopStopOut === null ? 'Não calculável' : `Distância SL → Stop Out: ${formatar(resultadoCfd.distanciaStopStopOut)}`}</span><span className="mt-1 block text-xs font-semibold">Prejuízo no Stop Out: -US$ {formatar(resultadoCfd.prejuizoStopOut)}</span></div>
+        <div className="rounded-xl border border-amber-700 bg-[#171a1b] p-4 text-amber-200">
+          <span className="text-sm">Perda estimada até o Stop Out</span>
+          <strong className="mt-1 block text-3xl">US$ {formatar(resultadoCfd.prejuizoStopOut)}</strong>
+          <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+            <span>Patrimônio no Stop Out: <strong>US$ {formatar(resultadoCfd.margem * numero(stopoutPct)! / 100)}</strong></span>
+            <span>Preço aproximado do Stop Out: <strong>{resultadoCfd.precoStopOut === null ? 'Não alcançável acima de zero' : formatar(resultadoCfd.precoStopOut)}</strong></span>
+          </div>
+          <p className="mt-2 text-xs text-amber-100/80">Direção: {direcaoCfd} · {formatar(resultadoCfd.valorPorPonto)} US$ por ponto de variação.</p>
         </div>
-        {resultadoCfd.margemLivre < 0 && <p className="text-sm text-amber-200">A margem necessária já supera o capital operacional informado; a conta começaria abaixo do nível de margem exigido.</p>}
-      </div> : <p className="mt-4 text-sm text-amber-200">Preencha os valores para calcular. O saldo próprio e o bônus precisam somar um valor maior que zero.</p>}
-      <p className="mt-3 text-xs leading-relaxed text-slate-400">Premissas desta estimativa: XAUUSD = 100 oz por lote e Nasdaq CFD = US$ 1 por ponto/lote. Margem calculada pelo nocional ÷ alavancagem; bônus incluído integralmente no patrimônio. Não inclui spread, comissão, swap, conversão cambial ou regras especiais da corretora; confirme o tamanho do contrato e a fórmula de margem no MT5.</p>
+        {resultadoCfd.margemLivre < 0 && <p className="text-sm text-amber-200">A margem necessária supera o capital operacional informado; a conta começaria abaixo do nível de margem exigido.</p>}
+      </div> : <p className="mt-4 text-sm text-amber-200">Informe lotes, saldo próprio e bônus válidos para calcular. O capital operacional precisa ser maior que zero.</p>}
+      <p className="mt-3 text-xs leading-relaxed text-slate-400">Premissas: XAUUSD = 100 oz por lote e Nasdaq CFD = US$ 1 por ponto/lote. Margem estimada pelo preço de referência × tamanho do contrato × lotes ÷ alavancagem. O bônus entra integralmente no patrimônio. A perda até o Stop Out é calculada até o patrimônio atingir o percentual informado sobre a margem. Não inclui spread, comissão, swap, slippage, conversão cambial nem regras especiais da corretora; confirme a especificação e a fórmula de margem no MT5.</p>
     </>}
   </section>;
 }
