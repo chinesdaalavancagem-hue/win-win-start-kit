@@ -542,13 +542,6 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
     : 0;
   return (
     <div>
-      {continuidade && <div className="mb-4 rounded-xl border border-violet-400/30 bg-violet-950/20 p-3 text-sm text-slate-200">
-        <strong>Saque 2 · Ciclo {continuidade.numeroCiclo} · {continuidade.origemKey === "ouro" ? "Gold" : "Nasdaq"}</strong>
-        <p className="mt-1 text-xs text-slate-300">Saldo mantido na mesa: ${fmt(continuidade.saldoMesaInicial)} + lucro deste ciclo: ${fmt(continuidade.lucroSegundoCiclo)} = base do saque: ${fmt(continuidade.baseSaque2)}.</p>
-        <p className="mt-1 text-xs text-violet-200">Saque bruto: ${fmt(continuidade.saque2Bruto)} · recebe {fmt(split)}%: ${fmt(continuidade.saque2Liquido)} · fica na mesa: ${fmt(continuidade.baseSaque2 - continuidade.saque2Bruto)}. Ao registrar o último Profit, a mesma aba avança para o próximo ciclo.</p>
-        <p className="mt-1 text-xs text-slate-300">Forex próprio projetado na abertura: ${fmt(continuidade.forexProprioInicial)} · bônus: ${fmt(continuidade.forexBonusInicial)} · dívida anterior não recuperada: ${fmt(continuidade.dividaAnterior)} · folga inicial na mesa: ${fmt(continuidade.limites[0] ?? 0)}. Limites manuais dos cards continuam valendo. Saques são projeções, sujeitos às regras da mesa.</p>
-        {(continuidade.limites[0] ?? 0) <= 0 && <p className="mt-2 text-xs text-amber-300">O saque projetado deixa a conta no piso ou abaixo dele. Reduza o débito do saque ou reveja os resultados do ciclo 1 antes de simular a continuidade.</p>}
-      </div>}
       {mesaAtiva === "vest" && (section === "parametros" || section === "operacoes") && <section className="mb-3 rounded-xl border border-[#18324e] bg-[#091827] p-3" aria-label="Margem da Vest">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm text-slate-300">Alavancagem da Vest
