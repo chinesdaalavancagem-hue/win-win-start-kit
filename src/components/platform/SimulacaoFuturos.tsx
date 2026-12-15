@@ -7,7 +7,7 @@ const campo = 'mt-1 w-full rounded-lg border border-cyan-900 bg-[#091a20] p-3 te
 const formatar = (v: number) => v.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const numero = (v: string) => parseValorFinanceiro(v);
 
-export function SimulacaoFuturos() {
+export function SimulacaoFuturos({ spreadGold, spreadNasdaq }: { spreadGold: number; spreadNasdaq: number }) {
   const [modalidade, setModalidade] = useState<'futuros' | 'forex'>('futuros');
   const [ativo, setAtivo] = useState<keyof typeof TICKS_FUTUROS>('MGC');
   const [lado, setLado] = useState('compra');
@@ -24,7 +24,6 @@ export function SimulacaoFuturos() {
   const [alvoCfd, setAlvoCfd] = useState('4010');
   const [stopCfd, setStopCfd] = useState('3990');
   const [lotesCfd, setLotesCfd] = useState('0.10');
-  const [spreadCfd, setSpreadCfd] = useState('0');
   const [saldoProprio, setSaldoProprio] = useState('');
   const [bonus, setBonus] = useState('');
   const [alavancagem, setAlavancagem] = useState('500');
@@ -41,11 +40,11 @@ export function SimulacaoFuturos() {
     return precosFuturos(e, ticksAlvo ?? 0, ticksStop ?? 0, TICKS_FUTUROS[ativo], lado === 'compra');
   }, [e, quantidadeValida, ticksAlvo, ticksStop, ativo, lado]);
   const resultadoCfd = useMemo(() => {
-    const values = [numero(entradaCfd), numero(alvoCfd), numero(stopCfd), numero(lotesCfd), numero(spreadCfd), numero(saldoProprio), numero(bonus), numero(alavancagem), numero(stopoutPct)];
+    const values = [numero(entradaCfd), numero(alvoCfd), numero(stopCfd), numero(lotesCfd), (ativoCfd === 'XAUUSD' ? spreadGold : spreadNasdaq), numero(saldoProprio), numero(bonus), numero(alavancagem), numero(stopoutPct)];
     if (values.some(v => v === null)) return null;
     const [price, target, loss, lots, spread, own, credit, leverage, stopout] = values as number[];
     return calcularCfd({ativo:ativoCfd,direcao:direcaoCfd,entrada:price,lotes:lots,alvo:target,stop:loss,spread,saldoProprio:own,bonus:credit,alavancagem:leverage,stopoutPct:stopout});
-  }, [ativoCfd,direcaoCfd,entradaCfd,alvoCfd,stopCfd,lotesCfd,spreadCfd,saldoProprio,bonus,alavancagem,stopoutPct]);
+  }, [ativoCfd,direcaoCfd,entradaCfd,alvoCfd,stopCfd,lotesCfd,spreadGold,spreadNasdaq,saldoProprio,bonus,alavancagem,stopoutPct]);
 
   const dinheiro = (ticks: number | null) => ticks === null ? null : ticks * valorTick * (qtd ?? 0);
   const botaoModo = (valor: 'ticks' | 'valor', texto: string) => <button type="button" aria-pressed={modo === valor} onClick={() => setModo(valor)} className={`rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${modo === valor ? 'border-cyan-400 bg-cyan-950 text-cyan-200' : 'border-slate-700 bg-[#091525] text-slate-300'}`}>{texto}</button>;
@@ -80,13 +79,12 @@ export function SimulacaoFuturos() {
       </div> : <p className="mt-4 text-sm text-amber-200">Informe uma entrada válida, quantidade inteira de micros contratos e o alvo ou stop para calcular.</p>}
       <p className="mt-3 text-xs text-slate-400">Valores brutos, sem taxas, comissões ou slippage. Preços calculados, sem cotação ao vivo.</p>
     </> : <>
-      <p className="mt-2 text-sm text-slate-300">Informe o lote, o capital próprio, o bônus, a alavancagem e o nível de Stop Out. Os preços são apenas referências para estimar a margem e o preço aproximado do encerramento; você pode editá-los.</p>
+      <p className="mt-2 text-sm text-slate-300">Informe o lote, o capital próprio, o bônus, a alavancagem e o nível de Stop Out. O spread é carregado automaticamente do card inicial do ativo selecionado. Os preços são apenas referências para estimar a margem e o preço aproximado do encerramento; você pode editá-los.</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <label>Ativo<select className={campo} value={ativoCfd} onChange={e => { const next = e.target.value as AtivoCfd; setAtivoCfd(next); const base = next === 'XAUUSD' ? 4000 : 20000; setEntradaCfd(String(base)); setAlvoCfd(String(base + 10)); setStopCfd(String(base - 10)); }}><option value="XAUUSD">XAUUSD · Ouro</option><option value="NASDAQ">Nasdaq CFD</option></select></label>
         <label>Direção<select className={campo} value={direcaoCfd} onChange={e => setDirecaoCfd(e.target.value as 'compra' | 'venda')}><option value="compra">Compra</option><option value="venda">Venda</option></select></label>
         {campoCfd('Preço de entrada',entradaCfd,setEntradaCfd,'Ex.: 4200,00')}
         {campoCfd('Quantidade de lotes',lotesCfd,setLotesCfd,'Ex.: 0,10')}
-        {campoCfd('Spread do ativo (diferença de preço)',spreadCfd,setSpreadCfd,ativoCfd === 'XAUUSD' ? 'Ex.: 0,36' : 'Ex.: 1,80')}
         {campoCfd('Preço do Take Profit',alvoCfd,setAlvoCfd)}
         {campoCfd('Preço do Stop Loss',stopCfd,setStopCfd)}
         {campoCfd('Saldo próprio (US$)',saldoProprio,setSaldoProprio)}
@@ -112,7 +110,7 @@ export function SimulacaoFuturos() {
         </div>
         {resultadoCfd.margemLivre < 0 && <p className="text-sm text-amber-200">A margem necessária supera o capital operacional informado; a conta começaria abaixo do nível de margem exigido.</p>}
       </div> : <p className="mt-4 text-sm text-amber-200">Informe lotes, saldo próprio e bônus válidos para calcular. O capital operacional precisa ser maior que zero.</p>}
-      <p className="mt-3 text-xs leading-relaxed text-slate-400">Premissas: XAUUSD = 100 oz por lote e Nasdaq CFD = US$ 1 por ponto/lote. Spread informado como diferença direta de preço (ex.: Gold 0,36; Nasdaq 1,80), aplicado uma vez por lote à operação: reduz o ganho, aumenta o prejuízo e aproxima o Stop Out. Margem estimada pelo preço de referência × tamanho do contrato × lotes ÷ alavancagem. O bônus entra integralmente no patrimônio. A perda até o Stop Out é calculada até o patrimônio atingir o percentual informado sobre a margem. Não inclui comissão, swap, slippage, conversão cambial nem regras especiais da corretora; confirme a especificação e a fórmula de margem no MT5.</p>
+      <p className="mt-3 text-xs leading-relaxed text-slate-400">Premissas: XAUUSD = 100 oz por lote e Nasdaq CFD = US$ 1 por ponto/lote. Spread obtido automaticamente dos parâmetros do card inicial do ativo (Gold ou Nasdaq), aplicado uma vez por lote à operação: reduz o ganho, aumenta o prejuízo e aproxima o preço estimado de Stop Out. Margem estimada pelo preço de referência × tamanho do contrato × lotes ÷ alavancagem. O bônus entra integralmente no patrimônio. A perda até o Stop Out é calculada até o patrimônio atingir o percentual informado sobre a margem. Não inclui comissão, swap, slippage, conversão cambial nem regras especiais da corretora; confirme a especificação e a fórmula de margem no MT5.</p>
     </>}
   </section>;
 }
