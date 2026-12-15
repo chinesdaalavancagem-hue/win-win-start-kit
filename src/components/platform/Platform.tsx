@@ -244,7 +244,7 @@ export function Platform({ onOpenCarteira, onPublishOfficial, onSignOut, mesasDi
         </Button>
       </div>}
 
-      {section === "simulacao" && tab !== "historico" ? <SimulacaoFuturos /> : section === "movimentacoes" && tab !== "historico" ? <MovimentacoesMesa key={`${bancaAtivaId}:${tab}`} state={state} tab={tab} mutate={mutate} /> : tab === "historico" ? <Historico state={state} mutate={mutate} bancas={allBancas} bancasGlobais={bancasGlobais} mesaAtiva={mesaAtiva} bancaAtivaId={bancaAtivaId} podeDesfazerForex={podeDesfazerForex} /> : (
+      {section === "simulacao" && tab !== "historico" ? <SimulacaoFuturos spreadGold={state.assets.ouro.params.spreadPontosCfd ?? 0} spreadNasdaq={state.assets.nasdaq.params.spreadPontosCfd ?? 0} /> : section === "movimentacoes" && tab !== "historico" ? <MovimentacoesMesa key={`${bancaAtivaId}:${tab}`} state={state} tab={tab} mutate={mutate} /> : tab === "historico" ? <Historico state={state} mutate={mutate} bancas={allBancas} bancasGlobais={bancasGlobais} mesaAtiva={mesaAtiva} bancaAtivaId={bancaAtivaId} podeDesfazerForex={podeDesfazerForex} /> : (
         <AssetView key={tab} state={state} mesasDisponiveis={catalogoMesas} bancasGlobais={bancasGlobais} bancaAtivaId={bancaAtivaId} contaMesa={contaMesa} mesaAtiva={mesaAtiva} assetKey={tab} section={section} mutate={mutate} isAdmin={isAdmin} />
       )}
 
