@@ -98,6 +98,8 @@ export function SimulacaoFuturos() {
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl border border-cyan-900 bg-[#091a20] p-3"><span className="text-xs text-slate-400">Capital operacional</span><strong className="mt-1 block text-lg text-cyan-200">US$ {formatar(resultadoCfd.capitalOperacional)}</strong><span className="text-[11px] text-slate-500">Saldo próprio + bônus</span></div>
           <div className="rounded-xl border border-cyan-900 bg-[#091a20] p-3"><span className="text-xs text-slate-400">Margem necessária</span><strong className="mt-1 block text-lg text-cyan-200">US$ {formatar(resultadoCfd.margem)}</strong></div>
+          <div className="rounded-xl border border-emerald-800 bg-[#091a20] p-3"><span className="text-xs text-slate-400">Lucro líquido no alvo</span><strong className="mt-1 block text-lg text-emerald-300">US$ {formatar(resultadoCfd.ganhoAlvo)}</strong></div>
+          <div className="rounded-xl border border-rose-800 bg-[#091a20] p-3"><span className="text-xs text-slate-400">Prejuízo líquido no stop</span><strong className="mt-1 block text-lg text-rose-300">US$ {formatar(resultadoCfd.perdaStop)}</strong></div>
         </div>
         <div className="rounded-xl border border-amber-700 bg-[#171a1b] p-4 text-amber-200">
           <span className="text-sm">Perda estimada até o Stop Out</span>
