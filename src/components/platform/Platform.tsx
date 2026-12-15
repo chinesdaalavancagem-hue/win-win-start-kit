@@ -715,7 +715,12 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
             onBrokerChange={corretora => mutate(s => { s.assets[assetKey].params.corretoraCfd = corretora; })}
             bonusSomenteFinanciada={asset.bonusSomenteFinanciada === true}
             onBonusSomenteFinanciadaChange={enabled => mutate(s => { s.assets[assetKey].bonusSomenteFinanciada = enabled; })}
-            onSpreadChange={pontos => mutate(s => { s.assets[assetKey].params.spreadPontosCfd = pontos; })}
+            onSpreadChange={pontos => mutate(s => {
+              const origem = assetKey === "saque2"
+                ? (s.assets.saque2.params.ativoReal === "nasdaq" ? "nasdaq" : "ouro")
+                : assetKey;
+              s.assets[origem].params.spreadPontosCfd = pontos;
+            })}
             onAdjustAll={alvo => {
               const calculado = ajustarLotesParaLucro(asset, assetKey, alvo, custosReaisPorDia);
               if (calculado.erro) return calculado.erro;
