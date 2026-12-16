@@ -61,7 +61,7 @@ export function parseBancas(raw: string | null): BancasDoc {
     const bancas: Banca[] = p.bancas.filter((b: any) => b.mesa !== "ylos" && !vestLegada(b)).map((b: any, i: number) => ({
       id: String(b.id || newId()), nome: String(b.nome || `Banca ${i + 1}`), criadaEm: Number(b.criadaEm) || Date.now(),
       state: isValidState(b.state) ? normalizeState(b.state) : defaultState(),
-      mesa: b.mesa === "lucid" || b.mesa === "mff" || b.mesa === "topstep" || b.mesa === "vest" || idMesaPersonalizada(b.mesa) ? b.mesa : "tradefive",
+      mesa: b.mesa === "lucid" || b.mesa === "mff" || b.mesa === "topstep" || b.mesa === "vest" || b.mesa === "e8" || idMesaPersonalizada(b.mesa) ? b.mesa : "tradefive",
       ...(Number.isFinite(b.taxaCompra) && b.taxaCompra >= 0 ? { taxaCompra: b.taxaCompra } : {}),
       ...(b.ativo === "nasdaq" || b.ativo === "ouro" ? { ativo: b.ativo } : {}),
       ...(typeof b.officialAcceptedAt === "string" ? { officialAcceptedAt: b.officialAcceptedAt } : {}),
@@ -75,7 +75,7 @@ export function parseBancas(raw: string | null): BancasDoc {
     if (!bancas.length && legadas.length) bancas.push({...novaBanca("Conta principal"), mesa:"tradefive"});
     bancas.sort((a, b) => (a.criadaEm || 0) - (b.criadaEm || 0));
     const activeId = bancas.some((b) => b.id === p.activeId) ? p.activeId : bancas[0]?.id ?? "";
-    const mesaAtiva: MesaFuturos = p.mesaAtiva === "lucid" || p.mesaAtiva === "mff" || p.mesaAtiva === "topstep" || (p.mesaAtiva === "vest" && (!legadas.length || bancas.some(b => b.mesa === "vest"))) || (idMesaPersonalizada(p.mesaAtiva) && (mesasPersonalizadas.some(m => m.id === p.mesaAtiva) || bancas.some(b => b.mesa === p.mesaAtiva))) ? p.mesaAtiva : "tradefive";
+    const mesaAtiva: MesaFuturos = p.mesaAtiva === "lucid" || p.mesaAtiva === "mff" || p.mesaAtiva === "topstep" || (p.mesaAtiva === "vest" && (!legadas.length || bancas.some(b => b.mesa === "vest"))) || (p.mesaAtiva === "e8" && bancas.some(b => b.mesa === "e8")) || (idMesaPersonalizada(p.mesaAtiva) && (mesasPersonalizadas.some(m => m.id === p.mesaAtiva) || bancas.some(b => b.mesa === p.mesaAtiva))) ? p.mesaAtiva : "tradefive";
     const ids = p.activeIdsMesa && typeof p.activeIdsMesa === "object" ? p.activeIdsMesa as Partial<Record<MesaFuturos, string>> : {};
     const remainingIds = { ...ids } as typeof ids & { ylos?: string; vest?: string };
     if (!bancas.some(b => b.mesa === "vest")) delete remainingIds.vest;
@@ -155,4 +155,37 @@ export function referenciaDaMesa(doc: BancasDoc, mesa: MesaFuturos): State {
   else if (!banca && regra) prepararMesaPersonalizada(state, regra);
   selecionarMesaGold(state.assets.ouro, mesa);
   return state;
+}
+
+/** Converte a mesa personalizada E8 Markets em item oficial, sem recriar bancas nem alterar operações. */
+export function migrarE8Markets(doc: BancasDoc): BancasDoc {
+  const config = (doc.mesasPersonalizadas ?? []).find(m => m.nome.trim().toLocaleLowerCase() === "e8 markets");
+  if (!config) return doc;
+  const antiga = config.id;
+  const bancas = doc.bancas.map(b => {
+    if (b.mesa !== antiga) return b;
+    const state = structuredClone(b.state);
+    for (const key of ["nasdaq", "ouro", "saque2"] as const) {
+      const asset = state.assets[key];
+      if (asset.mesaFuturos === antiga) asset.mesaFuturos = "e8";
+      if (asset.diasPorMesa?.[antiga]) {
+        asset.diasPorMesa = { ...asset.diasPorMesa, e8: asset.diasPorMesa[antiga] };
+        delete asset.diasPorMesa[antiga];
+      }
+      if (asset.avaliacaoPorMesa?.[antiga] !== undefined) {
+        asset.avaliacaoPorMesa = { ...asset.avaliacaoPorMesa, e8: asset.avaliacaoPorMesa[antiga] };
+        delete asset.avaliacaoPorMesa[antiga];
+      }
+    }
+    return { ...b, mesa: "e8" as MesaFuturos, state };
+  });
+  const activeIdsMesa = { ...doc.activeIdsMesa, e8: doc.activeIdsMesa?.[antiga] ?? bancas.find(b => b.mesa === "e8")?.id ?? "" };
+  delete activeIdsMesa[antiga];
+  return {
+    ...doc,
+    bancas,
+    mesasPersonalizadas: (doc.mesasPersonalizadas ?? []).filter(m => m.id !== antiga),
+    mesaAtiva: doc.mesaAtiva === antiga ? "e8" : doc.mesaAtiva,
+    activeIdsMesa,
+  };
 }
