@@ -112,8 +112,10 @@ export function Bancas({ load, save, isAdmin, onPublishOfficial, onSignOut }: { 
     }
   };
 
+  const configE8 = doc?.bancas.find(b => b.mesa === "e8")?.state.assets.ouro.mesaConfig;
   const mesasDisponiveis: typeof MESAS_FUTUROS = { ...MESAS_FUTUROS,
-    ...Object.fromEntries((doc?.bancas ?? []).flatMap(b => b.state.assets.ouro.mesaConfig ? [[b.state.assets.ouro.mesaConfig.id, b.state.assets.ouro.mesaConfig]] : [])),
+    ...(configE8 ? { e8: { nome: "E8 Markets", consistencia: configE8.consistencia, consistenciaFinanciada: configE8.consistenciaFinanciada, avaliacao: configE8.avaliacao, payout: configE8.payout } } : {}),
+    ...Object.fromEntries((doc?.bancas ?? []).flatMap(b => b.state.assets.ouro.mesaConfig && b.mesa !== "e8" ? [[b.state.assets.ouro.mesaConfig.id, b.state.assets.ouro.mesaConfig]] : [])),
     ...Object.fromEntries((doc?.mesasPersonalizadas ?? []).map(m => [m.id, m])) };
   const mesa = doc?.mesaAtiva ?? "tradefive";
   const bancasDaMesa = (doc?.bancas.filter((b) => (b.mesa ?? "tradefive") === mesa) ?? [])
@@ -290,7 +292,13 @@ export function Bancas({ load, save, isAdmin, onPublishOfficial, onSignOut }: { 
                   b.mesa = mesa;
                   const personalizada = doc.mesasPersonalizadas?.find(m => m.id === mesa) ?? selecionada?.state.assets.ouro.mesaConfig;
                   if (mesa === "vest") prepararMesaVest(b.state);
-                  else if (personalizada?.id === mesa) prepararMesaPersonalizada(b.state, personalizada);
+                  else if (personalizada && (personalizada.id === mesa || (mesa === "e8" && personalizada.nome.trim().toLocaleLowerCase() === "e8 markets"))) {
+                    prepararMesaPersonalizada(b.state, personalizada);
+                    if (mesa === "e8") for (const key of ["nasdaq", "ouro", "saque2"] as const) {
+                      const asset = b.state.assets[key]; asset.mesaFuturos = "e8";
+                      if (asset.avaliacaoPorMesa?.[personalizada.id] !== undefined) { asset.avaliacaoPorMesa = { ...asset.avaliacaoPorMesa, e8: asset.avaliacaoPorMesa[personalizada.id] }; delete asset.avaliacaoPorMesa[personalizada.id]; }
+                    }
+                  }
                   else if (mesa !== "tradefive") selecionarMesaGold(b.state.assets.ouro, mesa);
                   if (mesa !== "tradefive" && !personalizada && mesa !== "vest") selecionarMesaGold(b.state.assets.nasdaq, mesa);
                   else b.state.assets.nasdaq.mesaFuturos = mesa;
