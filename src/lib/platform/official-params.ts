@@ -37,13 +37,13 @@ export function isOfficialParams(payload: unknown): payload is OfficialParamsPay
   const p = payload as { format?: unknown; version?: unknown; assets?: Record<string, unknown> };
   if (p.format !== OFFICIAL_PARAMS_FORMAT || p.version !== 1 || !p.assets || typeof p.assets !== "object") return false;
   const mesa = (payload as { mesaFuturos?: unknown }).mesaFuturos;
-  if (mesa !== undefined && mesa !== "tradefive" && mesa !== "lucid" && mesa !== "mff" && mesa !== "topstep" && mesa !== "vest" && !idMesaPersonalizada(mesa)) return false;
+  if (mesa !== undefined && mesa !== "tradefive" && mesa !== "lucid" && mesa !== "mff" && mesa !== "topstep" && mesa !== "vest" && mesa !== "e8" && !idMesaPersonalizada(mesa)) return false;
   return ASSETS.every((key) => {
     const asset = p.assets![key] as { params?: unknown; days?: unknown; mesaConfig?: MesaPersonalizada; avaliacaoDias?: number } | undefined;
     const params = asset?.params as Record<string, unknown> | undefined;
-    if (idMesaPersonalizada(mesa) && (!asset?.mesaConfig || validarMesaPersonalizada(asset.mesaConfig) || asset.mesaConfig.id !== mesa || !Number.isInteger(asset.avaliacaoDias) || asset.avaliacaoDias! < 0 || !Array.isArray(asset.days) || asset.avaliacaoDias! > asset.days.length)) return false;
+    if ((idMesaPersonalizada(mesa) || mesa === "e8") && (!asset?.mesaConfig || validarMesaPersonalizada(asset.mesaConfig) || (mesa === "e8" ? asset.mesaConfig.nome.trim().toLocaleLowerCase() !== "e8 markets" : asset.mesaConfig.id !== mesa) || !Number.isInteger(asset.avaliacaoDias) || asset.avaliacaoDias! < 0 || !Array.isArray(asset.days) || asset.avaliacaoDias! > asset.days.length)) return false;
     if (mesa === "vest" && asset?.avaliacaoDias !== undefined && (!Number.isInteger(asset.avaliacaoDias) || asset.avaliacaoDias < 0 || !Array.isArray(asset.days) || asset.avaliacaoDias > asset.days.length)) return false;
-    if (!idMesaPersonalizada(mesa) && asset?.mesaConfig !== undefined) return false;
+    if (!idMesaPersonalizada(mesa) && mesa !== "e8" && asset?.mesaConfig !== undefined) return false;
     return !!asset && !!params && typeof params === "object" &&
       PARAM_FIELDS.every((f) => isNum(params[f])) &&
       OPTIONAL_PARAM_FIELDS.every((f) => params[f] === undefined || (isNum(params[f]) && (f === "alavancagem" ? (params[f] as number) >= 1 : (params[f] as number) >= 0))) &&
