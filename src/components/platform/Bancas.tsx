@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Platform } from "./Platform";
 import { fmt, fmtSigned, MESAS_FUTUROS, prepararMesaVest, prepararMesaPersonalizada, selecionarMesaGold, type MesaFuturos } from "@/lib/platform/engine";
-import { type BancasDoc, aplicarForex, extrairForex, forexDoDocumento, novaBanca, parseBancas, referenciaDaMesa, excluirMesaPersonalizada, podeDesfazerBanca, relatorioCsv, resumoBanca } from "@/lib/platform/bancas";
+import { type BancasDoc, aplicarForex, extrairForex, forexDoDocumento, novaBanca, parseBancas, referenciaDaMesa, excluirMesaPersonalizada, migrarE8Markets, podeDesfazerBanca, relatorioCsv, resumoBanca } from "@/lib/platform/bancas";
 import { validarCatalogoTopstep, type CatalogoTopstep } from "@/lib/platform/topstep-vinculo";
 import { Plus, Building2, CheckCircle2, Pencil, Trash2, Download, Upload, ArrowUpRight, WalletCards, Activity } from "lucide-react";
 import { extrairDocumentoBackup, mesclarBackup } from "@/lib/platform/importar-backup";
@@ -45,7 +45,7 @@ export function Bancas({ load, save, isAdmin, onPublishOfficial, onSignOut }: { 
     return task;
   }, [save]);
 
-  useEffect(() => { load().then((r) => { const d = parseBancas(r); docRef.current = d; setDoc(d); }).catch(() => setErr(true)); }, [load]);
+  useEffect(() => { load().then((r) => { const original = parseBancas(r); const d = migrarE8Markets(original); docRef.current = d; setDoc(d); if (d !== original) void save(JSON.stringify(d)); }).catch(() => setErr(true)); }, [load, save]);
 
   useEffect(() => {
     const receber = (event: MessageEvent) => {
