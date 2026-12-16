@@ -67,10 +67,11 @@ export function applyOfficialParams(current: State, payload: OfficialParamsPaylo
   for (const key of onlyAsset ? [onlyAsset] : ASSETS) {
     const incoming = payload.assets[key];
     if (payload.mesaFuturos === "vest") { current.assets[key].vestVersion = 1; current.assets[key].mesaFuturos = "vest"; current.assets[key].avaliacaoPorMesa = {...current.assets[key].avaliacaoPorMesa, vest: incoming.avaliacaoDias ?? (key === "saque2" ? 0 : 1)}; }
-    if (incoming.mesaConfig && !validarMesaPersonalizada(incoming.mesaConfig) && incoming.mesaConfig.id === payload.mesaFuturos) {
+    if (incoming.mesaConfig && !validarMesaPersonalizada(incoming.mesaConfig) && (incoming.mesaConfig.id === payload.mesaFuturos || (payload.mesaFuturos === "e8" && incoming.mesaConfig.nome.trim().toLocaleLowerCase() === "e8 markets"))) {
+      const mesaId = payload.mesaFuturos ?? incoming.mesaConfig.id;
       current.assets[key].mesaConfig = structuredClone(incoming.mesaConfig);
-      current.assets[key].mesaFuturos = incoming.mesaConfig.id;
-      current.assets[key].avaliacaoPorMesa = {...current.assets[key].avaliacaoPorMesa, [incoming.mesaConfig.id]: incoming.avaliacaoDias ?? incoming.mesaConfig.avaliacao};
+      current.assets[key].mesaFuturos = mesaId;
+      current.assets[key].avaliacaoPorMesa = {...current.assets[key].avaliacaoPorMesa, [mesaId]: incoming.avaliacaoDias ?? (key === "saque2" ? 0 : incoming.mesaConfig.avaliacao)};
     }
     const picked: Record<string, unknown> = {};
     for (const f of PARAM_FIELDS) {
