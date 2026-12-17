@@ -42,7 +42,7 @@ export function calcularCoberturaSimultanea(o: {
     const margem = Math.max(0, Number.isFinite(a.params.marginPerLot) ? a.params.marginPerLot : 0) * dia.lotes;
     const perdaProjetada = Math.max(0, calculo?.custoSePassar ?? 0);
     const percentual = Math.max(0, Number.isFinite(a.params.stopoutPct) ? a.params.stopoutPct : 0) / 100;
-    const cobertura = margem * (1 + percentual) + perdaProjetada;
+    const cobertura = Math.max(margem, margem * percentual + perdaProjetada);
     linhas.push({ bancaId: banca.id, bancaNome: banca.nome, ativo, dia: indice + 1, margem, lotes: dia.lotes, stopoutPct: percentual * 100, perdaProjetada, cobertura });
   }
   const saldoReal = Math.max(0, o.estadoAtivo.forexSaldoReal ?? 0);
@@ -63,7 +63,8 @@ export function calcularCoberturaSimultanea(o: {
   const necessarioEstresse = linhas.reduce((soma, linha) => {
     const margemConservadora = linha.ativo === "ouro"
       ? Math.max(linha.margem, linha.lotes * observada) : linha.margem;
-    return soma + margemConservadora * (1 + linha.stopoutPct / 100) * (1 + folga) + linha.perdaProjetada;
+    const margemComFolga = margemConservadora * (1 + folga);
+    return soma + Math.max(margemComFolga, margemComFolga * (linha.stopoutPct / 100) + linha.perdaProjetada);
   }, 0);
   const faltaEstresse = Math.max(0, necessarioEstresse - disponivel);
   const aporteEstresseSemBonusNovo = faltaEstresse;
