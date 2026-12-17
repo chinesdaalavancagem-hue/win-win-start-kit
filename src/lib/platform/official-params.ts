@@ -90,7 +90,19 @@ export function applyOfficialParams(current: State, payload: OfficialParamsPaylo
     current.assets[key].params = { ...current.assets[key].params, ...picked } as State["assets"]["nasdaq"]["params"];
     if (isNum(incoming.params.bonusPct) && incoming.params.bonusPct >= 0) current.assets[key].bonus.percentual = incoming.params.bonusPct;
     if (isNum(incoming.params.bonusCap) && incoming.params.bonusCap >= 0) current.assets[key].bonus.bonusCap = incoming.params.bonusCap;
-    current.assets[key].days = incoming.days.map(({ mnq, lotes, meta, mll, vestExposicaoUsd, vestVariacaoFavoravelPontos, vestVariacaoContrariaPontos }) => ({ mnq, lotes, meta, ...(typeof vestExposicaoUsd === "number" ? { vestExposicaoUsd } : {}), ...(typeof vestVariacaoFavoravelPontos === "number" ? { vestVariacaoFavoravelPontos } : {}), ...(typeof vestVariacaoContrariaPontos === "number" ? { vestVariacaoContrariaPontos } : {}), ...(typeof mll === "number" ? { mll } : {}) }));
+    const diasAplicados = incoming.days.map(({ mnq, lotes, meta, mll, vestExposicaoUsd, vestVariacaoFavoravelPontos, vestVariacaoContrariaPontos }) => ({ mnq, lotes, meta, ...(typeof vestExposicaoUsd === "number" ? { vestExposicaoUsd } : {}), ...(typeof vestVariacaoFavoravelPontos === "number" ? { vestVariacaoFavoravelPontos } : {}), ...(typeof vestVariacaoContrariaPontos === "number" ? { vestVariacaoContrariaPontos } : {}), ...(typeof mll === "number" ? { mll } : {}) }));
+    current.assets[key].days = structuredClone(diasAplicados);
+    // Mantém a versão oficial também no mapa por mesa. Sem isso, ao alternar
+    // de conta/mesa, a seleção pode restaurar dias antigos e aparentar que
+    // a publicação não foi aplicada.
+    if (payload.mesaFuturos) {
+      const mesaId = payload.mesaFuturos;
+      current.assets[key].mesaFuturos = mesaId;
+      current.assets[key].diasPorMesa = { ...current.assets[key].diasPorMesa, [mesaId]: structuredClone(diasAplicados) };
+      if (typeof incoming.avaliacaoDias === "number") {
+        current.assets[key].avaliacaoPorMesa = { ...current.assets[key].avaliacaoPorMesa, [mesaId]: incoming.avaliacaoDias };
+      }
+    }
   }
 }
 
