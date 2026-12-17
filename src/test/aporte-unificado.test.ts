@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aporteMinimoComBonus, calcAporteFracionado, calcCaixaCiclo, defaultState } from "@/lib/platform/engine";
+import { aporteMinimoComBonus, calcAporteFracionado, calcCaixaCiclo, computeAssetCalcs, defaultState } from "@/lib/platform/engine";
 
 describe("mesma conta de aporte no card e no caixa", () => {
   it.each([
@@ -16,6 +16,30 @@ describe("mesma conta de aporte no card e no caixa", () => {
   it("usa a mesma fórmula no plano fracionado", () => {
     const r = calcAporteFracionado({ margem: 0, stopoutPct: 50, custoDia: 100, bonusPct: 50, bonusCap: 10, bancaIntegral: 100 });
     expect(r.proprio).toBe(aporteMinimoComBonus(100, 50, 10));
+  });
+
+  it("calcula o tudo-ou-nada com Stop Out de 10% e bônus de 150%", () => {
+    const margem = 96.2;
+    const perda = 278.72;
+    const r = calcAporteFracionado({ margem, stopoutPct: 10, custoDia: perda, bonusPct: 150, bonusCap: 1000, bancaIntegral: 0 });
+    expect(r.total).toBeCloseTo(288.34, 2);
+    expect(r.proprio).toBeCloseTo(115.336, 3);
+    expect(r.bonus).toBeCloseTo(173.004, 3);
+    expect(r.proprio + r.bonus).toBeCloseTo(perda + margem * 0.1, 2);
+  });
+
+  it("usa a mesma cobertura corrigida no card do ciclo", () => {
+    const a = defaultState().assets.ouro;
+    a.days = [{ mnq: 1, lotes: 1, meta: 100 }];
+    a.params.marginPerLot = 96.2;
+    a.params.stopoutPct = 10;
+    a.params.taxa = 0;
+    a.bonus.bonusCap = 1000;
+    const calcs = computeAssetCalcs(a, "ouro").map(c => ({ ...c, custoSePassar: 278.72 }));
+    const plano = calcCaixaCiclo(a, "ouro", 150, undefined, calcs);
+    expect(plano.dias[0]?.necessario).toBeCloseTo(288.34, 2);
+    expect(plano.dias[0]?.deposito).toBeCloseTo(115.336, 3);
+    expect(plano.dias[0]?.bonusGanho).toBeCloseTo(173.004, 3);
   });
 
   it("preserva o bônus nos dias de avaliação e volta a considerá-lo na financiada", async () => {
