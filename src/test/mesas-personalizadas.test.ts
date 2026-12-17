@@ -39,6 +39,27 @@ describe('mesas personalizadas', () => {
     expect(metasAvaliacao({...mesa,target:3000.01})).toEqual([1000.01,1000,1000]);
     expect(normalizarMesasPersonalizadas([mesa,mesa,{...mesa,id:'ruim'}])).toEqual([mesa]);
   });
+  it('aplica os parâmetros oficiais da E8 e atualiza o plano persistido da mesa',()=>{
+    const regra={...mesa,nome:'E8 Markets'};
+    const source=defaultState(); prepararMesaPersonalizada(source,regra);
+    source.assets.ouro.days[0]!.lotes=0.77;
+    source.assets.ouro.days[0]!.meta=1450;
+    const payload=buildOfficialParams(source,undefined,'e8');
+    expect(isOfficialParams(payload)).toBe(true);
+    const dest=defaultState(); prepararMesaPersonalizada(dest,regra);
+    dest.assets.ouro.days[0]!.lotes=0.11;
+    applyOfficialParams(dest,payload);
+    for (const key of ['ouro','nasdaq','saque2'] as const) {
+      expect(dest.assets[key].mesaFuturos).toBe('e8');
+      expect(dest.assets[key].diasPorMesa?.e8).toEqual(dest.assets[key].days);
+    }
+    expect(dest.assets.ouro.days[0]!.lotes).toBe(0.77);
+    expect(dest.assets.ouro.days[0]!.meta).toBe(1450);
+    selecionarMesaGold(dest.assets.ouro,'tradefive');
+    selecionarMesaGold(dest.assets.ouro,'e8');
+    expect(dest.assets.ouro.days[0]!.lotes).toBe(0.77);
+    expect(dest.assets.ouro.days[0]!.meta).toBe(1450);
+  });
   it('mantém exportação/importação dos parâmetros sem substituir saldo ou histórico',()=>{
     const source=defaultState(); prepararMesaPersonalizada(source,mesa);
     const payload=buildOfficialParams(source,undefined,mesa.id);
