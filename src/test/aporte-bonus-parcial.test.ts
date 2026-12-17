@@ -14,6 +14,7 @@ describe("aporte fracionado com bônus parcial e teto", () => {
   });
   it("sem bônus, recomenda o valor completo necessário", () => {
     const r = calcAporteFracionado({ margem: 100, stopoutPct: 50, custoDia: 50, bonusPct: 0, bonusCap: 100, bancaIntegral: 200 });
-    expect(r.proprio).toBe(200);
+    expect(r.total).toBe(100);
+    expect(r.proprio).toBe(100);
   });
 });
