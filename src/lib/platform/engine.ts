@@ -1082,7 +1082,12 @@ export function projetarAportesFuturos(o: {
 /** Aporte fracionado: deposita só a parte que, somada ao bônus (pct% do depósito, limitado ao teto), cobre o necessário do dia. */
 export function calcAporteFracionado(o: { margem: number; stopoutPct: number; custoDia: number; bonusPct: number; bonusCap: number; bancaIntegral: number }) {
   const margem = Math.max(0, o.margem || 0);
-  const total = margem * (1 + Math.max(0, o.stopoutPct || 0) / 100) + Math.max(0, o.custoDia || 0);
+  // A margem precisa estar disponível para abrir a posição; depois da perda,
+  // basta manter o patrimônio no nível de Stop Out (percentual da margem).
+  // Não somar a margem inteira novamente à perda, pois isso superestima o caixa.
+  const stopOut = Math.max(0, o.stopoutPct || 0) / 100;
+  const perda = Math.max(0, o.custoDia || 0);
+  const total = Math.max(margem, margem * stopOut + perda);
   const cap = Number.isFinite(o.bonusCap) ? Math.max(0, o.bonusCap) : 0;
   const proprio = aporteMinimoComBonus(total, o.bonusPct, cap);
   const bonus = total - proprio;
@@ -1114,7 +1119,9 @@ export function calcCaixaCiclo(a: Asset, key: AssetKey, bonusPct: number, inicio
   let proprio = proprioInicial, bonus = Math.max(0, inicio?.bonus ?? 0), bonusTotal = 0, depositado = 0, perdaPropriaTotal = 0, perdaBonusTotal = 0;
   const dias: CaixaDia[] = a.days.map((d, i) => {
     const perda = Math.max(0, calcs[i]?.custoSePassar ?? 0);
-    const necessario = (a.params.marginPerLot || 0) * d.lotes * (1 + Math.max(0, a.params.stopoutPct || 0) / 100) + perda;
+    const margem = Math.max(0, a.params.marginPerLot || 0) * d.lotes;
+    const stopOut = Math.max(0, a.params.stopoutPct || 0) / 100;
+    const necessario = Math.max(margem, margem * stopOut + perda);
     const proprioAntes = proprio;
     const bonusAntes = bonus;
     const saldoAntes = proprioAntes + bonusAntes;
