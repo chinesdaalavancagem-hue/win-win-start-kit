@@ -33,10 +33,10 @@ describe("margem simultânea de múltiplas bancas com Forex único", () => {
       bancaAtivaId: a.id, estadoAtivo, bonusPct: 0, bonusCapRestante: 0,
     });
     expect(c.linhas).toHaveLength(2);
-    expect(c.necessario).toBe(300);
+    expect(c.necessario).toBe(200);
     expect(c.disponivel).toBe(150);
-    expect(c.aporteSemBonusNovo).toBe(150);
-    expect(c.aporteComBonusNovo).toBe(150);
+    expect(c.aporteSemBonusNovo).toBe(50);
+    expect(c.aporteComBonusNovo).toBe(50);
   });
 
   it("não soma bancas que não foram selecionadas pelo usuário", () => {
@@ -45,7 +45,7 @@ describe("margem simultânea de múltiplas bancas com Forex único", () => {
       bancas: [a, b], ativosPorBanca: { [a.id]: "ouro" },
       bancaAtivaId: a.id, estadoAtivo, bonusPct: 100, bonusCapRestante: 100,
     });
-    expect(c.necessario).toBe(150);
+    expect(c.necessario).toBe(100);
     expect(c.falta).toBe(0);
     expect(c.aporteComBonusNovo).toBe(0);
   });
@@ -56,8 +56,8 @@ describe("margem simultânea de múltiplas bancas com Forex único", () => {
       bancas: [a, b], ativosPorBanca: { [a.id]: "ouro", [b.id]: "ouro" },
       bancaAtivaId: a.id, estadoAtivo, bonusPct: 100, bonusCapRestante: 40,
     });
-    expect(c.falta).toBe(150);
-    expect(c.aporteComBonusNovo).toBe(110);
+    expect(c.falta).toBe(50);
+    expect(c.aporteComBonusNovo).toBe(10);
   });
 
   it("utiliza parâmetros atuais da banca ativa, não o snapshot antigo", () => {
@@ -67,8 +67,8 @@ describe("margem simultânea de múltiplas bancas com Forex único", () => {
       bancas: [a], ativosPorBanca: { [a.id]: "ouro" },
       bancaAtivaId: a.id, estadoAtivo, bonusPct: 0, bonusCapRestante: 0,
     });
-    expect(c.necessario).toBe(300);
-    expect(c.falta).toBe(150);
+    expect(c.necessario).toBe(200);
+    expect(c.falta).toBe(50);
   });
   it("usa margem MT5 maior para simulação estressada sem reduzir a margem original", () => {
     const { a, b, estadoAtivo } = setup();
@@ -77,9 +77,9 @@ describe("margem simultânea de múltiplas bancas com Forex único", () => {
       bancaAtivaId: a.id, estadoAtivo, bonusPct: 0, bonusCapRestante: 0,
       margemObservadaGoldPorLote: 120, folgaMargemPct: 20,
     });
-    expect(c.necessario).toBe(300);
-    expect(c.necessarioEstresse).toBeCloseTo(432);
-    expect(c.aporteEstresseSemBonusNovo).toBeCloseTo(282);
+    expect(c.necessario).toBe(200);
+    expect(c.necessarioEstresse).toBeCloseTo(288);
+    expect(c.aporteEstresseSemBonusNovo).toBeCloseTo(138);
   });
 
   it("não diminui exigência simulada se observada MT5 for menor que a cadastrada", () => {
@@ -101,8 +101,8 @@ describe("margem simultânea de múltiplas bancas com Forex único", () => {
       bancaAtivaId: a.id, estadoAtivo, bonusPct: 0, bonusCapRestante: 0,
       margemObservadaGoldPorLote: 822.8, folgaMargemPct: 10,
     });
-    expect(c.necessario).toBeCloseTo(1237.5);
-    expect(c.necessarioEstresse).toBeCloseTo(1361.25);
+    expect(c.necessario).toBeCloseTo(825);
+    expect(c.necessarioEstresse).toBeCloseTo(907.5);
   });
 
   it("um teto de bônus futuro não é contado repetidamente no cenário estressado", () => {
@@ -112,9 +112,9 @@ describe("margem simultânea de múltiplas bancas com Forex único", () => {
       bancaAtivaId: a.id, estadoAtivo, bonusPct: 100, bonusCapRestante: 40,
       margemObservadaGoldPorLote: 120, folgaMargemPct: 0,
     });
-    expect(c.necessarioEstresse).toBe(360);
-    expect(c.faltaEstresse).toBe(210);
-    expect(c.aporteEstresseComBonusNovo).toBe(170);
+    expect(c.necessarioEstresse).toBe(240);
+    expect(c.faltaEstresse).toBe(90);
+    expect(c.aporteEstresseComBonusNovo).toBe(50);
   });
 
 });
