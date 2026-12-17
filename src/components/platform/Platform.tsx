@@ -493,11 +493,11 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
     if (!isPast) cum += c.passa;
     const margem = (asset.params.marginPerLot || 0) * d.lotes;
     const stopout = asset.params.stopoutPct ?? 30;
-    const margemTotal = margem + margem * (stopout / 100);
+    const margemTotal = Math.max(margem, margem * (stopout / 100) + Math.max(0, c.custoSePassar));
     // Para saque, reservar somente o necessário para operar o dia atual:
     // margem + stop-out + perda CFD se a mesa passar hoje. Não somar dias futuros.
     if (i === curIdx) {
-      reservaMinima = margem > 0 ? margemTotal + Math.max(0, c.custoSePassar) : 0;
+      reservaMinima = margem > 0 ? margemTotal : 0;
     }
     const caixaProjetado = caixaCiclo.dias[i];
     // Saldo antes do aporte deste dia; nos futuros, após passar os anteriores.
@@ -512,7 +512,7 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
       } else if (caixaDia.deposito <= 0) {
         status = "ok";
         statusText = i > curIdx ? "✅ saldo projetado cobre o necessário após passar os dias anteriores" : continuidade ? "✅ saldo projetado após o ciclo 1 cobre o necessário" : "✅ saldo compartilhado do Forex cobre o necessário";
-      } else if (caixaDia.saldoAntes >= margemTotal) {
+      } else if (caixaDia.saldoAntes >= margem) {
         status = "alerta";
         statusText = `⚠️ margem coberta; falta aporte de ${fmt(caixaDia.deposito)} para a cobertura completa`;
       } else {
@@ -1950,7 +1950,7 @@ function CaixaPanel({ asset, state, bancasGlobais, bancaAtivaId, assetKey, bonus
           <li>• Usa o setup salvo desta aba: dias, lotes, contratos, margem por lote (${fmt(asset.params.marginPerLot)}), stop out (${fmt(asset.params.stopoutPct)}%), taxa da mesa (${fmt(r.taxa)}) e saque esperado (${fmt(r.saque)}).</li>
           <li>• Pior cenário de caixa: a mesa passa em todos os dias até aprovar. Se reprovar antes, o caixa utilizado tende a ser menor.</li>
           <li>• O total depositado no CFD é margem de garantia, não perda total. As perdas são separadas entre depósito próprio e bônus; o saldo próprio que sobra permanece recuperável.</li>
-          <li>• Cada dia precisa no CFD: margem × (1 + stop out) + a perda do CFD se a mesa passar. Só se deposita o que falta sobre o saldo que já está lá.</li>
+          <li>• Cada dia precisa no CFD: o maior valor entre a margem para abrir a posição e (margem × percentual de Stop Out + perda do CFD ao passar). Só se deposita o que falta sobre o saldo que já está lá.</li>
           <li>• Bônus de ${fmt(parseNum(bonusPct))}% sobre cada depósito, até o teto de $${fmt(r.bonusCap)}. A perda consome primeiro o seu dinheiro e depois o bônus.</li>
           <li>• {continuidade ? "Este ciclo começa com o saldo próprio e o bônus finais do ciclo anterior. Seu resultado desconta o saldo próprio herdado, para não contá-lo como lucro novo." : "O ciclo começa com a corretora zerada; o saldo atual da conta não entra na conta."}</li>
           <li>• No fim, você recupera o saque da mesa e o depósito próprio que sobrou no CFD. O bônus não pode ser sacado.</li>
