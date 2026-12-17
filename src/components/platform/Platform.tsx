@@ -526,12 +526,13 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
     const ticks = c.pontos * (ativoTicks === "ouro" ? 10 : 4);
     return { d, c, i, isCurrent: i === curIdx, sharedIndex: curIdx, status, statusText, ticks, mult: d.mnq > 0 ? (d.lotes / d.mnq) * 100 : 0, caixaDia };
   });
-  const visibleRows = isAdmin ? rows : rows.filter((r) => r.isCurrent);
-  const displayedTotalMeta = isAdmin ? totalMeta : visibleRows.reduce((total, r) => total + r.d.meta, 0);
+  // Todos os perfis visualizam o ciclo completo; ações operacionais continuam restritas ao dia atual.
+  const visibleRows = rows;
+  const displayedTotalMeta = totalMeta;
   // Soma das metas configuradas nos parâmetros para D1 a D5 Funded (índices 3–7), independentemente de operações realizadas.
   const payoutProjetado = continuidade ? {lucro: continuidade.baseSaque2, bruto: continuidade.saque2Bruto, liquido: continuidade.saque2Liquido} : projetarPrimeiroPayout(asset, assetKey);
   const lucroFunded = payoutProjetado.lucro;
-  const displayedCum = isAdmin ? cum : visibleRows.reduce((total, r) => total + r.c.passa, saldo);
+  const displayedCum = cum;
   const folga = asset.params.folgaExtraPct ?? 20;
   const reservaComFolga = reservaMinima > 0 ? reservaMinima * (1 + folga / 100) : 0;
   const proprioAtual = Math.max(0, asset.bonus.deposito || 0);
@@ -1958,6 +1959,5 @@ function CaixaPanel({ asset, state, bancasGlobais, bancaAtivaId, assetKey, bonus
     </section>
   );
 }
-
 
 
