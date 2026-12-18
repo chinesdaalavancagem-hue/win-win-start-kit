@@ -28,9 +28,15 @@ export function deviceCookie(token: string): string {
 }
 
 export async function isDeviceAdmin(userId: string): Promise<boolean> {
-  const { data, error } = await supabaseAdmin.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle();
-  if (error) throw error;
-  return !!data;
+  const [{ data: role, error: roleError }, { data: master, error: masterError }] = await Promise.all([
+    supabaseAdmin.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle(),
+    supabaseAdmin.from("master_number_sync").select("admin_user_id").eq("id", "default").maybeSingle(),
+  ]);
+  if (roleError) throw roleError;
+  if (masterError) throw masterError;
+  // A conta Master proprietária também é reconhecida pelo vínculo persistido
+  // na configuração oficial, sem depender apenas do espelho de user_roles.
+  return !!role || master?.admin_user_id === userId;
 }
 
 /** Falha fechada: token válido + status aprovado ou privilégio administrativo. */
