@@ -28,6 +28,9 @@ export function deviceCookie(token: string): string {
 }
 
 export async function isDeviceAdmin(userId: string): Promise<boolean> {
+  // MASTER_USER_ID é a fonte oficial da identidade da conta proprietária no servidor.
+  // A checagem da tabela continua como compatibilidade para administradores cadastrados.
+  if (process.env.MASTER_USER_ID && process.env.MASTER_USER_ID === userId) return true;
   const [{ data: role, error: roleError }, { data: master, error: masterError }] = await Promise.all([
     supabaseAdmin.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle(),
     supabaseAdmin.from("master_number_sync").select("admin_user_id").eq("id", "default").maybeSingle(),
