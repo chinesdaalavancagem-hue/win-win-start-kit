@@ -44,13 +44,3 @@ export function CockpitOverview({ asset, assetKey, canEdit, onSpreadChange, onAd
     </div>
   );
 }
-
-function Metric({ label, value, icon: Icon, color = "text-slate-100" }: { label: string; value: string; icon: typeof Target; color?: string }) {
-  return <div className="min-w-0 rounded-xl border border-[#21415e] bg-[#0b1b2d] p-3"><p className="flex items-center gap-2 text-[11px] text-slate-300"><Icon className="size-4 shrink-0 text-sky-300" />{label}</p><p className={`mt-2 break-words font-mono text-lg font-bold ${color}`}>{value}</p></div>;
-}
-
-function MatrixInput({ label, value, disabled, onChange, icon: Icon }: { label: string; value: number; disabled: boolean; onChange: (raw: string) => void; icon: typeof Target }) {
-  const [text, setText] = useState(String(value));
-  useEffect(() => { setText(String(value)); }, [value]);
-  return <label className="min-w-0 rounded-xl border border-[#21415e] bg-[#0b1b2d] p-3"><span className="flex items-center gap-2 text-[11px] text-slate-300"><Icon className="size-4 shrink-0 text-sky-300" />{label}</span><input type="text" inputMode="decimal" aria-label={label} value={text} disabled={disabled} onChange={e => { const raw = e.target.value; setText(raw); if (raw.trim()) onChange(raw); }} onBlur={() => setText(String(value))} className="mt-1.5 w-full min-w-0 rounded-md border border-transparent bg-[#081827] px-1 py-1 font-mono text-lg font-bold text-cyan-300 outline-none focus:border-cyan-400 disabled:opacity-65" /></label>;
-}
