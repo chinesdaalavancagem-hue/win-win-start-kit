@@ -712,7 +712,8 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
               s.matrizDiaSelecionado ??= {};
               s.matrizDiaSelecionado[assetKey] = indice;
             })}
-            canEdit={isAdmin}
+            canEdit={true}
+            canEditBonus={isAdmin}
             onBrokerChange={corretora => mutate(s => { s.assets[assetKey].params.corretoraCfd = corretora; })}
             bonusSomenteFinanciada={asset.bonusSomenteFinanciada === true}
             onBonusSomenteFinanciadaChange={enabled => mutate(s => { s.assets[assetKey].bonusSomenteFinanciada = enabled; })}
