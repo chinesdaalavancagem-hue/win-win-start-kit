@@ -762,7 +762,7 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
               </section>;
             })}
           </div>
-          {isAdmin && <div className="mt-3 flex flex-wrap gap-2"><Button type="button" variant="outline" className="flex-1 border-dashed" onClick={() => mutate((s) => adicionarDiaGold(s.assets[assetKey], "financiada"))}>+ adicionar dia financiado</Button>{assetKey !== "saque2" && <Button type="button" variant="outline" className="flex-1 border-dashed border-amber-800 text-amber-200" onClick={() => mutate((s) => adicionarDiaGold(s.assets[assetKey], "avaliacao"))}>+ adicionar dia de avaliação</Button>}</div>}
+          <div className="mt-3 flex flex-wrap gap-2"><Button type="button" variant="outline" className="flex-1 border-dashed" onClick={() => mutate((s) => adicionarDiaGold(s.assets[assetKey], "financiada"))}>+ adicionar dia financiado</Button>{assetKey !== "saque2" && <Button type="button" variant="outline" className="flex-1 border-dashed border-amber-800 text-amber-200" onClick={() => mutate((s) => adicionarDiaGold(s.assets[assetKey], "avaliacao"))}>+ adicionar dia de avaliação</Button>}</div>
         </div>
       )}
     </div>
