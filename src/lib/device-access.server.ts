@@ -31,15 +31,23 @@ export async function isDeviceAdmin(userId: string): Promise<boolean> {
   // MASTER_USER_ID é a fonte oficial da identidade da conta proprietária no servidor.
   // A checagem da tabela continua como compatibilidade para administradores cadastrados.
   if (process.env.MASTER_USER_ID && process.env.MASTER_USER_ID === userId) return true;
-  const [{ data: role, error: roleError }, { data: master, error: masterError }] = await Promise.all([
-    supabaseAdmin.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle(),
-    supabaseAdmin.from("master_number_sync").select("admin_user_id").eq("id", "default").maybeSingle(),
-  ]);
-  if (roleError) throw roleError;
-  if (masterError) throw masterError;
+  // Consulte as duas fontes separadamente: uma falha em uma tabela não pode
+  // impedir o reconhecimento do administrador confirmado pela outra.
+  const roleResult = await supabaseAdmin.from("user_roles")
+    .select("role").eq("user_id", userId).eq("role", "admin").maybeSingle();
+  if (!roleResult.error && roleResult.data) return true;
+
   // A conta Master proprietária também é reconhecida pelo vínculo persistido
   // na configuração oficial, sem depender apenas do espelho de user_roles.
-  return !!role || master?.admin_user_id === userId;
+  const masterResult = await supabaseAdmin.from("master_number_sync")
+    .select("admin_user_id").eq("id", "default").maybeSingle();
+  if (!masterResult.error && masterResult.data?.admin_user_id === userId) return true;
+
+  // Se alguma fonte falhou e nenhuma confirmou o privilégio, não transforme
+  // uma falha de consulta em uma autorização indevida.
+  if (roleResult.error) throw roleResult.error;
+  if (masterResult.error) throw masterResult.error;
+  return false;
 }
 
 /** Falha fechada: token válido + status aprovado ou privilégio administrativo. */
