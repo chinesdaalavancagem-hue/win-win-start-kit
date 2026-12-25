@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aplicarDeposito, aplicarSaque, atualizarSaldoReal, ajustarLotesParaLucro, custosReaisCiclo, defaultState, handleProfit, normalizeState } from "../lib/platform/engine";
+import { aplicarDeposito, aplicarSaque, atualizarSaldoReal, ajustarLotesParaLucro, custosReaisCiclo, calculosDoEstado, defaultState, handleProfit, normalizeState } from "../lib/platform/engine";
 import { aplicarForex, extrairForex } from "../lib/platform/bancas";
 
 describe("saldo real e crédito Forex", () => {
@@ -181,7 +181,6 @@ describe("saldo real e crédito Forex", () => {
     const a = s.assets.ouro;
     a.params.taxa = 0;
     // Captura o custo teórico antes de liquidar com custo real diferente.
-    const { calculosDoEstado } = require("../lib/platform/engine") as typeof import("../lib/platform/engine");
     const teorico = Math.abs(calculosDoEstado(s, "ouro")[0]!.custoSePassar);
     const real = teorico + 0.64;
     handleProfit(s, "ouro", real);
