@@ -455,12 +455,15 @@ function repararUltimoProfitComCustoRegistrado(p: any): void {
   // exatamente o saldo próprio e os bônus disponíveis antes dessa operação.
   const valorFoiSalvoPositivo = evento.cfdReal > 0;
   const custo = Math.abs(evento.cfdReal);
-  const saldoAnterior = evento.prevForexSaldoReal;
+  const saldoAnteriorRegistrado = evento.prevForexSaldoReal;
   const bonusAnterior = evento.prevBonusTodos as Record<AssetKey, Bonus> | undefined;
   const saldoCfdAnterior = evento.prevCfdBalance;
-  if (!Number.isFinite(saldoAnterior) || !Number.isFinite(saldoCfdAnterior) ||
-      !bonusAnterior || !ASSETS.every((key) => bonusAnterior[key] &&
+  if (!Number.isFinite(saldoCfdAnterior) || !bonusAnterior ||
+      !ASSETS.every((key) => bonusAnterior[key] &&
         Number.isFinite(bonusAnterior[key].bonusAtual) && Number.isFinite(bonusAnterior[key].deposito))) return;
+  const saldoAnterior = Number.isFinite(saldoAnteriorRegistrado)
+    ? saldoAnteriorRegistrado
+    : ASSETS.reduce((total, key) => total + Math.max(0, bonusAnterior[key].deposito || 0), 0);
 
   const bonusRestaurado = structuredClone(bonusAnterior);
   const asset = p.assets[evento.asset as AssetKey];
