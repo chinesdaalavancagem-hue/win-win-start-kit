@@ -80,4 +80,34 @@ describe("saldo real e crédito Forex", () => {
     expect(registro.reparadoCustoRegistrado).toBe(true);
     expect(registro.reparadoCustoPositivo).toBe(true);
   });
+
+  it("reconstrói o rateio quando a perda CFD já está negativa, mas próprio e bônus ficaram zerados", () => {
+    const s = defaultState();
+    s.assets.ouro.params.taxa = 0;
+    aplicarDeposito(s, "ouro", 100);
+    handleProfit(s, "ouro", -120);
+    const evento = s.log.at(-1)!;
+
+    // Simula o registro que motivou a correção: perda de 120 gravada,
+    // mas o rateio próprio/bônus e os saldos ainda não foram atualizados.
+    s.forexSaldoReal = evento.prevForexSaldoReal!;
+    for (const key of ["nasdaq", "ouro", "saque2"] as const) {
+      s.assets[key].bonus = structuredClone(evento.prevBonusTodos![key]);
+    }
+    s.cfdBalance = evento.prevCfdBalance! + 120;
+    s.assets.ouro.attempt.cycleCost = -120;
+    s.assets.ouro.attempt.custoProprioAcumulado = 0;
+    evento.custoProprioDia = 0;
+    evento.custoBonusDia = 0;
+
+    const corrigido = normalizeState(s);
+    const registro = corrigido.log.at(-1)!;
+    expect(corrigido.forexSaldoReal).toBe(0);
+    expect(corrigido.assets.ouro.bonus.bonusAtual).toBe(80);
+    expect(registro.cfdReal).toBe(-120);
+    expect(registro.custoProprioDia).toBe(100);
+    expect(registro.custoBonusDia).toBe(20);
+    expect(registro.reparadoCustoRegistrado).toBe(true);
+  });
+
 });
