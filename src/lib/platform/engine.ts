@@ -731,10 +731,11 @@ export function custosReaisCiclo(log: LogEntry[], key: AssetKey): Record<number,
   const custos: Record<number, number> = {};
   for (const evento of log.slice(ultimoFechamento + 1)) {
     if (!ativos.includes(evento.asset) || evento.tipo !== "profit" || !Number.isFinite(evento.cfdReal)) continue;
-    const custoProprio = Number.isFinite(evento.custoProprioDia)
-      ? Math.max(0, Number(evento.custoProprioDia))
-      : Math.max(0, -Number(evento.cfdReal));
-    custos[evento.day - 1] = (custos[evento.day - 1] ?? 0) + custoProprio;
+    // A dívida da estratégia considera a perda CFD integral, mesmo quando parte
+    // dela foi coberta pelo bônus, e soma a taxa da mesa cobrada no dia.
+    const perdaCfd = Math.max(0, -Number(evento.cfdReal));
+    const taxaMesa = Math.max(0, Number(evento.taxaCobrada) || 0);
+    custos[evento.day - 1] = (custos[evento.day - 1] ?? 0) + perdaCfd + taxaMesa;
   }
   return custos;
 }
@@ -923,6 +924,15 @@ export function handleProfit(s: State, key: AssetKey, realCfd?: number) {
     bonusUtilizado: continuacao.bonusUtilizado + continuacao.segundo.bonusTotal, bonusCap: continuacao.segundo.bonusCap,
   } satisfies ContinuacaoSaque : undefined;
   pushLog(s, { ...(continuacao ? {origemSaque: continuacao.origemKey, resultadoMesa} : {}), ...(registroSaque ? {continuacaoSaque: registroSaque} : {}), asset: key, day: idx + 1, tipo, delta, saldoApos: s.cfdBalance, custoDia: calc.custoSePassar, custoCiclo: cicloCusto, taxaCobrada, saque, proporcaoPropria: deb.proporcaoPropria, custoProprioDia, custoBonusDia: deb.custoBonus, custoProprioCiclo: isLast ? custoProprioAcumulado : null, resultadoReal, cfdTeorico: teorico, cfdReal: -calc.custoSePassar, spread: -calc.custoSePassar - teorico, ...prev });
+
+  // Ao avançar por Profit, recalcula automaticamente os lotes dos dias restantes.
+  // A nova dívida inclui a taxa inicial e a perda CFD integral já realizada,
+  // independentemente de ela ter sido paga com saldo próprio ou bônus.
+  if (!isLast && a.params.lucroDesejado > 0) {
+    const custosRealizados = custosReaisCiclo(s.log, key);
+    const recalculo = ajustarLotesParaLucro(a, key, a.params.lucroDesejado, custosRealizados);
+    if (!recalculo.erro) a.days = recalculo.dias;
+  }
 }
 
 export function handleStop(s: State, key: AssetKey, realCfd?: number) {
