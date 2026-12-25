@@ -483,8 +483,6 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
     bonusAtual: forexBonus,
     bonusPct: parseNum(bonusPct),
     bonusCapRestante: Math.max(0, (bonusControle.bonusCap || 0) - (bonusControle.bonusGanhoTotal || 0)),
-    preservarBonusNaAvaliacao: asset.bonusSomenteFinanciada === true,
-    diasAvaliacao: diasAvaliacaoAtivo(asset, assetKey),
   });
   const rows = asset.days.map((d, i) => {
     const c = calcs[i]!;
@@ -716,8 +714,6 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
             canEdit={true}
             canEditBonus={isAdmin}
             onBrokerChange={corretora => mutate(s => { s.assets[assetKey].params.corretoraCfd = corretora; })}
-            bonusSomenteFinanciada={asset.bonusSomenteFinanciada === true}
-            onBonusSomenteFinanciadaChange={enabled => mutate(s => { s.assets[assetKey].bonusSomenteFinanciada = enabled; })}
             onSpreadChange={pontos => mutate(s => {
               const origem = assetKey === "saque2"
                 ? (s.assets.saque2.params.ativoReal === "nasdaq" ? "nasdaq" : "ouro")
