@@ -368,6 +368,15 @@ export function nomeMesa(mesa: MesaFuturos, config?: MesaPersonalizada): string 
 }
 
 export const freshAttempt = (): Attempt => ({ currentDayIndex: 0, cycleCost: 0, custoProprioAcumulado: 0 });
+
+/** Apaga somente o histórico operacional e seus indicadores derivados; preserva caixa, bônus e depósitos reais. */
+export function limparHistorico(s: State): void {
+  s.log = [];
+  s.totalGasto = 0;
+  s.counts = { aprovadas: 0, reprovadas: 0 };
+  for (const key of ASSETS) s.assets[key].attempt = freshAttempt();
+}
+
 export const percentualBonus = (b: Bonus): number => typeof b.percentual === "number" && Number.isFinite(b.percentual) && b.percentual >= 0 ? b.percentual : 100;
 export const freshBonus = (): Bonus => ({ percentual: 100, deposito: 0, bonusAtual: 0, bonusGanhoTotal: 0, bonusCap: 3000, log: [] });
 
@@ -877,7 +886,8 @@ export function handleProfit(s: State, key: AssetKey, realCfd?: number) {
   const deb = somenteFinanciada
     ? { proporcaoPropria: 1, custoProprio: Math.max(0, calc.custoSePassar), custoBonus: 0 }
     : debitarCustoDoBonus(s, key, calc.custoSePassar);
-  atualizarSaldoReal(s, -calc.custoSePassar);
+  // custoSePassar é negativo quando há perda; aplicar o próprio delta evita creditar o saldo por engano.
+  atualizarSaldoReal(s, calc.custoSePassar);
   const custoProprioDia = taxaCobrada + deb.custoProprio;
   const custoProprioAcumulado = prev.prevCustoProprioAcumulado + custoProprioDia;
   const resultadoReal = isLast ? saque - custoProprioAcumulado : null;
