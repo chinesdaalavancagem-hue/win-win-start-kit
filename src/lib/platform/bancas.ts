@@ -92,7 +92,7 @@ export function parseBancas(raw: string | null): BancasDoc {
     ]));
     const bancaReparada = bancas.find((b) => {
       const last = b.state.log.at(-1);
-      return last?.reparadoCustoPositivo === true && last.ts === ultimaAtividade;
+      return (last?.reparadoCustoRegistrado === true || last?.reparadoCustoPositivo === true) && last.ts === ultimaAtividade;
     });
     const forexReparado = bancaReparada ? extrairForex(bancaReparada.state) : undefined;
     return { ...doc, forex: forexReparado ?? (p.forex && Number.isFinite(p.forex.cfdBalance) && p.forex.bonus ? p.forex : forexLegado ?? forexDoDocumento(doc)) };
