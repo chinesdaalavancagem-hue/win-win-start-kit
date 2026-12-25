@@ -812,12 +812,24 @@ export function ajustarLotesParaLucro(a: Asset, key: AssetKey, alvo: number, cus
 }
 
 export function nextLogId(s: State) { return s.log.reduce((m, e) => Math.max(m, e.id || 0), 0) + 1; }
+/** Serialização estável: a ordem das propriedades não pode bloquear um desfazimento válido. */
+function serializarEstavel(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(serializarEstavel).join(",")}]`;
+  if (value && typeof value === "object") {
+    const obj = value as Record<string, unknown>;
+    return `{${Object.keys(obj).sort().map((key) => `${JSON.stringify(key)}:${serializarEstavel(obj[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
 /** Inclui saldo, resultado CFD, crédito, depósitos e logs de movimentação. */
-function assinaturaForex(s: State): string {
-  return JSON.stringify({
+function dadosAssinaturaForex(s: State) {
+  return {
     cfdBalance: s.cfdBalance, forexSaldoReal: s.forexSaldoReal,
     bonus: ASSETS.map((key) => s.assets[key].bonus),
-  });
+  };
+}
+function assinaturaForex(s: State): string {
+  return serializarEstavel(dadosAssinaturaForex(s));
 }
 function pushLog(s: State, e: Omit<LogEntry, "id" | "ts">) {
   s.log.push({ ...e, id: nextLogId(s), ts: Date.now(), assinaturaForexApos: assinaturaForex(s) } as LogEntry);
@@ -825,7 +837,13 @@ function pushLog(s: State, e: Omit<LogEntry, "id" | "ts">) {
 export function podeDesfazerUltimaOperacao(s: State): boolean {
   const last = s.log.at(-1);
   // Sem assinatura (registros antigos), não há como garantir que o saldo não mudou.
-  return !!last?.assinaturaForexApos && last.assinaturaForexApos === assinaturaForex(s);
+  if (!last?.assinaturaForexApos) return false;
+  try {
+    // Aceita registros antigos com JSON não ordenado, mas exige igualdade real dos valores.
+    return serializarEstavel(JSON.parse(last.assinaturaForexApos)) === serializarEstavel(dadosAssinaturaForex(s));
+  } catch {
+    return false;
+  }
 }
 
 function debitarCustoDoBonus(s: State, key: AssetKey, custo: number) {
