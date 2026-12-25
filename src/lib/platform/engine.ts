@@ -829,7 +829,7 @@ export function handleProfit(s: State, key: AssetKey, realCfd?: number) {
   a.attempt.currentDayIndex = idx;
   const calc = { ...calculosDoEstado(s, key)[idx]! };
   const teorico = -calc.custoSePassar;
-  if (typeof realCfd === "number" && Number.isFinite(realCfd)) calc.custoSePassar = -realCfd;
+  if (typeof realCfd === "number" && Number.isFinite(realCfd)) calc.custoSePassar = -Math.abs(realCfd);
   const isLast = idx === a.days.length - 1;
   const prev = { prevAttempt: structuredClone(a.attempt), ...((key === "ouro" || key === "nasdaq") ? { prevOtherAssetAttempt: structuredClone(s.assets[key === "ouro" ? "nasdaq" : "ouro"].attempt) } : {}), ...(a.attempt.resultadosMesaEod ? { prevResultadosMesaEod: {...a.attempt.resultadosMesaEod} } : {}), prevBonusTodos: Object.fromEntries(ASSETS.map((k) => [k, structuredClone(s.assets[k].bonus)])) as Record<AssetKey, Bonus>, prevForexSaldoReal: s.forexSaldoReal, prevCfdBalance: s.cfdBalance, prevCounts: { ...s.counts }, prevDayIndex: a.attempt.currentDayIndex, prevCycleCost: a.attempt.cycleCost || 0, prevCustoProprioAcumulado: a.attempt.custoProprioAcumulado || 0, prevTotalGasto: s.totalGasto, prevBonusDeposito: a.bonus.deposito || 0, prevBonusAtual: a.bonus.bonusAtual || 0 };
   const taxaCobrada = idx === 0 ? a.params.taxa : 0;
