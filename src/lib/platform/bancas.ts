@@ -28,9 +28,19 @@ export function aplicarForex(state: State, forex: ForexCompartilhado): State {
   sincronizarParametros(next);
   return next;
 }
+/** Comparação sem depender da ordem das propriedades recebidas do JSON. */
+function serializarEstavel(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(serializarEstavel).join(",")}]`;
+  if (value && typeof value === "object") {
+    const obj = value as Record<string, unknown>;
+    return `{${Object.keys(obj).sort().map((key) => `${JSON.stringify(key)}:${serializarEstavel(obj[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
 /** A última operação só pode reverter o Forex quando seu snapshot ainda coincide com o compartilhado. */
 export function podeDesfazerBanca(doc: BancasDoc, banca: Banca): boolean {
-  return podeDesfazerUltimaOperacao(banca.state) && JSON.stringify(extrairForex(banca.state)) === JSON.stringify(forexDoDocumento(doc));
+  return podeDesfazerUltimaOperacao(banca.state) &&
+    serializarEstavel(extrairForex(banca.state)) === serializarEstavel(forexDoDocumento(doc));
 }
 
 export function forexDoDocumento(doc: BancasDoc): ForexCompartilhado {
