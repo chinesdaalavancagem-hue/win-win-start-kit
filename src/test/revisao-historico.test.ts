@@ -4,6 +4,12 @@ import { revisarHistorico,valoresOperacao } from '@/lib/platform/revisao-histori
 import { extrairForex,novaBanca,parseBancas,resumoBanca } from '@/lib/platform/bancas';
 function banca(){const s=defaultState();s.forexSaldoReal=5000;s.assets.ouro.params.taxa=100;return s;}
 describe('revisão de operações encerradas',()=>{
+ it('permite desfazer quando apenas a ordem das propriedades da assinatura mudou',()=>{
+  const s=banca();handleStop(s,'ouro',260);
+  const assinatura=JSON.parse(s.log.at(-1)!.assinaturaForexApos!);
+  s.log.at(-1)!.assinaturaForexApos=JSON.stringify({bonus:assinatura.bonus,forexSaldoReal:assinatura.forexSaldoReal,cfdBalance:assinatura.cfdBalance});
+  expect(podeDesfazerUltimaOperacao(s)).toBe(true);
+ });
  it('corrige 160 para 115 pelo resultado CFD, preservando Forex e o registro anterior',()=>{
   const s=banca(); handleStop(s,'ouro',260);const before=structuredClone(s);const input=s.log.map(valoresOperacao);input[0]!.cfd=215;
   const next=revisarHistorico(s,input,1234);
