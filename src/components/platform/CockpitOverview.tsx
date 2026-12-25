@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Asset, AssetKey } from "@/lib/platform/engine";
 
-export function CockpitOverview({ asset, assetKey, canEdit, canEditBonus, onSpreadChange, onAdjustAll }: {
+export function CockpitOverview({ asset, assetKey, canEdit, onSpreadChange, onAdjustAll }: {
   asset: Asset;
   assetKey: AssetKey;
   canEdit: boolean;
