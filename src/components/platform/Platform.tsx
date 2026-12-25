@@ -1325,7 +1325,18 @@ function Chart({ state }: { state: State }) {
   const registros = state.log.slice().sort((a, b) => a.ts - b.ts);
   const encerramentos = registros.filter((e) => (e.tipo === "aprovada" || e.tipo === "reprovada") && typeof e.resultadoReal === "number" && Number.isFinite(e.resultadoReal));
   const entradas = modo === "ciclos" ? encerramentos : registros;
-  const valores = entradas.map((e) => modo === "ciclos" ? Number(e.resultadoReal) : e.delta);
+  const impactoFinanceiro = (e: State["log"][number]) => {
+    // Evolução financeira mostra o impacto no dinheiro próprio, não o delta
+    // contábil que também pode conter bônus consumido.
+    if (e.tipo === "profit" && typeof e.custoProprioDia === "number") return -Math.max(0, e.custoProprioDia);
+    // No encerramento, os custos dos dias anteriores já foram somados nos eventos Profit.
+    if (e.tipo === "aprovada" && typeof e.saque === "number") return e.saque;
+    if (e.tipo === "reprovada" && typeof e.resultadoReal === "number") {
+      return e.resultadoReal + Math.max(0, Number(e.prevCustoProprioAcumulado) || 0);
+    }
+    return e.delta;
+  };
+  const valores = entradas.map((e) => modo === "ciclos" ? Number(e.resultadoReal) : modo === "evolucao" ? impactoFinanceiro(e) : e.delta);
   const pontos = modo === "evolucao" ? valores.reduce<number[]>((acc, v) => { acc.push(acc[acc.length - 1]! + v); return acc; }, [0]) : valores;
   const soma = valores.reduce((a, b) => a + b, 0);
   const maxGanho = valores.length ? Math.max(0, ...valores) : 0;
@@ -1348,7 +1359,7 @@ function Chart({ state }: { state: State }) {
   return (
     <section className="mb-4 overflow-hidden rounded-2xl border border-cyan-600/50 bg-[linear-gradient(145deg,#061526,#030b17)] p-3 shadow-[0_16px_40px_rgba(0,0,0,0.2)] sm:p-5">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-        <div><h3 className="flex items-center gap-2 text-lg font-bold text-slate-100"><TrendingUp className="size-5 text-cyan-400" />Evolução financeira</h3><p className="text-xs text-slate-400">Histórico de resultados registrados · valores em US$</p></div>
+        <div><h3 className="flex items-center gap-2 text-lg font-bold text-slate-100"><TrendingUp className="size-5 text-cyan-400" />Evolução financeira</h3><p className="text-xs text-slate-400">Histórico do resultado financeiro próprio · valores em US$</p></div>
         <div className="flex rounded-xl border border-cyan-700/60 bg-[#030c1a] p-1" role="group" aria-label="Visualização do gráfico">
           {([ ["evolucao", "Evolução"], ["operacoes", "Operações"], ["ciclos", "Ciclos"] ] as const).map(([key, label]) => <button type="button" key={key} aria-pressed={modo === key} onClick={() => { setModo(key); setSelecionado(null); }} className={cn("rounded-lg px-3 py-2 text-xs font-semibold transition-colors sm:px-4", modo === key ? "bg-cyan-600/60 text-white shadow-[0_0_12px_rgba(6,182,212,0.25)]" : "text-slate-300 hover:bg-cyan-950")}>{label}</button>)}
         </div>
