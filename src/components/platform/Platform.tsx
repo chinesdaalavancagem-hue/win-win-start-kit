@@ -712,7 +712,6 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
               s.matrizDiaSelecionado[assetKey] = indice;
             })}
             canEdit={true}
-            canEditBonus={isAdmin}
             onBrokerChange={corretora => mutate(s => { s.assets[assetKey].params.corretoraCfd = corretora; })}
             onSpreadChange={pontos => mutate(s => {
               const origem = assetKey === "saque2"
