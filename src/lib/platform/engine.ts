@@ -116,6 +116,8 @@ export interface LogEntry {
   prevOtherAssetAttempt?: Attempt;
   prevResultadosMesaEod?: Record<string, number>;
   revisadoEm?: number;
+  /** Marca uma correção segura de custo digitado positivo no campo de perda CFD. */
+  reparadoCustoPositivo?: boolean;
   id: number; ts: number; asset: AssetKey; day: number; tipo: "profit" | "aprovada" | "reprovada"; delta: number; saldoApos: number;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   custoDia?: any;
@@ -439,6 +441,58 @@ export function sincronizarParametros(s: State, anterior?: State): void {
   }
 }
 
+function repararUltimoProfitComCustoPositivo(p: any): void {
+  const evento = Array.isArray(p.log) ? p.log.at(-1) : undefined;
+  if (!evento || evento.tipo !== "profit" || evento.reparadoCustoPositivo === true ||
+      !(typeof evento.cfdReal === "number" && Number.isFinite(evento.cfdReal) && evento.cfdReal > 0) ||
+      Math.abs(Number(evento.custoProprioDia) || 0) > 0.0001 ||
+      Math.abs(Number(evento.custoBonusDia) || 0) > 0.0001) return;
+
+  const custo = evento.cfdReal;
+  const saldoAnterior = evento.prevForexSaldoReal;
+  const bonusAnterior = evento.prevBonusTodos as Record<AssetKey, Bonus> | undefined;
+  const saldoCfdAnterior = evento.prevCfdBalance;
+  if (!Number.isFinite(saldoAnterior) || !Number.isFinite(saldoCfdAnterior) ||
+      !bonusAnterior || !ASSETS.every((key) => bonusAnterior[key] && Number.isFinite(bonusAnterior[key].bonusAtual))) return;
+
+  const bonusRestaurado = structuredClone(bonusAnterior);
+  const proprio = Math.min(custo, Math.max(0, saldoAnterior));
+  let restante = custo - proprio;
+  let bonusConsumido = 0;
+  for (const key of [evento.asset as AssetKey, ...ASSETS.filter((x) => x !== evento.asset)]) {
+    const bonus = bonusRestaurado[key];
+    const debito = Math.min(Math.max(0, bonus.bonusAtual), restante);
+    bonus.bonusAtual = Math.max(0, bonus.bonusAtual - debito);
+    restante -= debito;
+    bonusConsumido += debito;
+    if (restante <= 0) break;
+  }
+  bonusRestaurado[evento.asset as AssetKey].deposito = Math.max(
+    0, (bonusRestaurado[evento.asset as AssetKey].deposito || 0) - proprio,
+  );
+  for (const key of ASSETS) p.assets[key].bonus = bonusRestaurado[key];
+
+  const taxa = Math.max(0, Number(evento.taxaCobrada) || 0);
+  const novoDelta = (Number(evento.saque) || 0) - custo - taxa;
+  p.forexSaldoReal = Math.max(0, saldoAnterior - custo);
+  p.cfdBalance = saldoCfdAnterior + novoDelta;
+  evento.cfdReal = -custo;
+  evento.custoDia = custo;
+  evento.custoProprioDia = proprio + taxa;
+  evento.custoBonusDia = bonusConsumido;
+  evento.proporcaoPropria = custo > 0 ? proprio / custo : 1;
+  evento.custoCiclo = (Number(evento.prevCycleCost) || 0) + custo + taxa;
+  evento.delta = novoDelta;
+  evento.saldoApos = p.cfdBalance;
+  evento.spread = -custo - (Number.isFinite(evento.cfdTeorico) ? evento.cfdTeorico : -custo);
+  evento.reparadoCustoPositivo = true;
+
+  const tentativa = p.assets[evento.asset as AssetKey].attempt;
+  tentativa.cycleCost = evento.custoCiclo;
+  tentativa.custoProprioAcumulado = (Number(evento.prevCustoProprioAcumulado) || 0) + proprio + taxa;
+  evento.assinaturaForexApos = assinaturaForex(p as State);
+}
+
 export function normalizeState(p: any): State {
   delete p.vestStudy;
   delete p.vestAccount;
@@ -497,6 +551,7 @@ export function normalizeState(p: any): State {
   if (typeof p.cfdBalance !== "number") p.cfdBalance = 0;
   if (!Number.isFinite(p.forexSaldoReal)) p.forexSaldoReal = ASSETS.reduce((v, k) => v + Math.max(0, p.assets[k].bonus.deposito || 0), 0);
   if (!p.counts) p.counts = { aprovadas: 0, reprovadas: 0 };
+  repararUltimoProfitComCustoPositivo(p);
   if (typeof p.totalGasto !== "number") p.totalGasto = 0;
   if (!p.activeTab) p.activeTab = "nasdaq";
   if (p.movimentacoesMesa !== undefined) {
