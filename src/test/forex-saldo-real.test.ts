@@ -165,6 +165,7 @@ describe("saldo real e crédito Forex", () => {
     // Sem saldo próprio: a perda continua sendo dívida integral da estratégia.
     handleProfit(s, "nasdaq", 100);
 
+    expect(s.log.at(-1)?.cfdReal).toBe(-100);
     const custos = custosReaisCiclo(s.log, "nasdaq");
     expect(custos[0]).toBe(200); // US$ 100 de perda CFD + US$ 100 de taxa
     expect(a.attempt.currentDayIndex).toBe(1);
