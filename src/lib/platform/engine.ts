@@ -447,7 +447,7 @@ function repararUltimoProfitComCustoRegistrado(p: any): void {
   const evento = Array.isArray(p.log) ? p.log.at(-1) : undefined;
   if (!evento || (evento.tipo !== "profit" && evento.tipo !== "aprovada") ||
       evento.reparadoCustoRegistrado === true || evento.reparadoCustoPositivo === true ||
-      !(typeof evento.cfdReal === "number" && Number.isFinite(evento.cfdReal) && evento.cfdReal < 0) ||
+      !(typeof evento.cfdReal === "number" && Number.isFinite(evento.cfdReal) && evento.cfdReal !== 0) ||
       Math.abs(Number(evento.custoProprioDia) || 0) > 0.0001 ||
       Math.abs(Number(evento.custoBonusDia) || 0) > 0.0001) return;
 
@@ -498,6 +498,7 @@ function repararUltimoProfitComCustoRegistrado(p: any): void {
   evento.saldoApos = p.cfdBalance;
   evento.spread = -custo - (Number.isFinite(evento.cfdTeorico) ? evento.cfdTeorico : -custo);
   evento.reparadoCustoRegistrado = true;
+  if (evento.cfdReal > 0) evento.reparadoCustoPositivo = true;
   if (evento.tipo === "aprovada") {
     const custoProprioCiclo = (Number(evento.prevCustoProprioAcumulado) || 0) + proprio + taxa;
     evento.custoProprioCiclo = custoProprioCiclo;
