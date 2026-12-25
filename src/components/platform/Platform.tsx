@@ -17,7 +17,7 @@ import { applyPreset, capturePreset, isStrategyPreset, PRESET_LABELS, type Prese
 import {
   type AssetKey, type State, type TabKey, type Asset, type MesaFuturos, MESAS_FUTUROS, nomeMesa, diasAvaliacaoAtivo, diasAvaliacaoGold, limitesTradeify, limitesTopstep, limitesVest, adicionarDiaGold, removerDiaGold, aplicarParametrosDia,
   alavancagemVest, maxAlavancagemVest, margemVest, exposicaoVestUsd, contratosMgcEquivalentesVest, definirParametroVest, percentualSplit, definirSplit, percentualBonus, podeReverterDeposito, reverterDeposito, taxasMesaDia, metaLiquidaDia, projetarPrimeiroPayout, simularSaque2, aplicarDeposito, aplicarSaque, projetarAportesFuturos, calcAporteUnicoCiclo, conciliarCreditoForex, calcAporteFracionado, calcCaixaCiclo, clampDayIndex, computeAssetCalcs, defaultState, fmt, fmtSigned, handleProfit, handleStop,
-  ajustarLotesParaLucro, historicoTotals, isValidState, normalizeState, sincronizarParametros, definirAlavancagem, parseNum, parseValorFinanceiro, parseResultadoCfd, custosReaisCiclo, podeDesfazerUltimaOperacao, indiceCompartilhadoMesa, projetarZeragemBonus, reiniciarCicloBonus, resetBonus, tipoLabel, undoLast,
+  ajustarLotesParaLucro, historicoTotals, isValidState, normalizeState, sincronizarParametros, definirAlavancagem, parseNum, parseValorFinanceiro, parseResultadoCfd, custosReaisCiclo, podeDesfazerUltimaOperacao, indiceCompartilhadoMesa, projetarZeragemBonus, reiniciarCicloBonus, resetBonus, tipoLabel, undoLast, limparHistorico,
 } from "@/lib/platform/engine";
 
 type Section = "operacoes" | "parametros" | "bonus" | "aporte" | "caixa" | "meta" | "simulacao" | "movimentacoes";
@@ -1273,10 +1273,7 @@ function Historico({ state, mutate, bancas, bancasGlobais, mesaAtiva, bancaAtiva
       <Simulador state={estadoHistorico} />
       <div className="mb-3 flex justify-between">
         {podeEditarHistorico && state.log.length > 0 ? <ConfirmButton variant="ghost" disabled={!podeDesfazerForex} confirmText="clique de novo p/ confirmar" onConfirm={() => mutate(undoLast)}>desfazer última ação</ConfirmButton> : <span />}
-        <ConfirmButton variant="ghost" disabled={!podeEditarHistorico} className="text-destructive" confirmText="clique de novo (apaga o histórico)" onConfirm={() => mutate((s) => {
-          s.log = []; s.totalGasto = 0; s.counts = { aprovadas: 0, reprovadas: 0 };
-          for (const k of ["nasdaq", "ouro", "saque2"] as AssetKey[]) { s.assets[k].attempt.currentDayIndex = 0; s.assets[k].attempt.cycleCost = 0; }
-        })}>limpar histórico</ConfirmButton>
+        <ConfirmButton variant="ghost" disabled={!podeEditarHistorico} className="text-destructive" confirmText="clique de novo (apaga o histórico)" onConfirm={() => mutate(limparHistorico)}>limpar histórico</ConfirmButton>
       </div>
       {!podeDesfazerForex && state.log.length > 0 && podeEditarHistorico && <p className="mb-2 text-xs text-amber-300">Desfazer indisponível: o saldo compartilhado mudou após a operação ou o registro antigo não possui verificação segura. Os dados foram preservados.</p>}
       <LogList state={estadoHistorico} />
