@@ -42,24 +42,19 @@ describe("mesma conta de aporte no card e no caixa", () => {
     expect(plano.dias[0]?.bonusGanho).toBeCloseTo(173.004, 3);
   });
 
-  it("preserva o bônus nos dias de avaliação e volta a considerá-lo na financiada", async () => {
+  it("usa saldo próprio e bônus normalmente durante todos os dias da avaliação", async () => {
     const { projetarAportesFuturos } = await import("@/lib/platform/engine");
     const base = {
       necessidades: [1000, 1600], perdas: [200, 200], indiceAtual: 0,
       saldoReal: 300, bonusAtual: 500, bonusPct: 100, bonusCapRestante: 3000,
-      preservarBonusNaAvaliacao: true, diasAvaliacao: 1,
     };
-    const [avaliacao, financiada] = projetarAportesFuturos(base);
-    if (!avaliacao || !financiada) throw new Error("Projeção deve conter os dois dias");
-    expect(avaliacao.deposito).toBe(700);
-    expect(avaliacao.bonusGanho).toBe(0);
-    // Após a perda de avaliação, os US$ 500 de bônus continuam intactos.
-    expect(financiada.bonusAntes).toBe(500);
-    // Na financiada, o bônus passa a compor a cobertura e o depósito recebe bônus.
-    expect(financiada.deposito).toBe(150);
-    expect(financiada.bonusGanho).toBe(150);
+    const [dia1, dia2] = projetarAportesFuturos(base);
+    if (!dia1 || !dia2) throw new Error("Projeção deve conter os dois dias");
+    expect(dia1.deposito).toBe(100);
+    expect(dia1.bonusGanho).toBe(100);
+    expect(dia2.bonusAntes).toBe(700);
+    expect(dia2.deposito).toBe(0);
   });
-
 
   it("calcula o menor aporte único para atravessar todos os dias sem novos depósitos", async () => {
     const { calcAporteUnicoCiclo } = await import("@/lib/platform/engine");
@@ -74,40 +69,6 @@ describe("mesma conta de aporte no card e no caixa", () => {
     expect(r.depositoInicial).toBe(160);
     expect(r.dias[0]?.proprioDepois).toBe(100);
     expect(r.dias[1]?.proprioDepois).toBe(40);
-  });
-
-  it("considera o bônus único, o teto e o bloqueio durante a avaliação", async () => {
-    const { calcAporteUnicoCiclo } = await import("@/lib/platform/engine");
-    const a = defaultState().assets.ouro;
-    a.days = [{mnq:1,lotes:0,meta:100},{mnq:1,lotes:0,meta:100}];
-    a.params.marginPerLot = 0;
-    a.params.stopoutPct = 0;
-    a.bonus.bonusCap = 100;
-    a.bonusSomenteFinanciada = true;
-    a.avaliacaoPorMesa = {[a.mesaFuturos ?? "tradefive"]:1};
-    const r = calcAporteUnicoCiclo(a, "ouro", 100, undefined, {
-      necessidades:[100,100], perdas:[50,100],
-    });
-    expect(r.depositoInicial).toBe(100);
-    expect(r.bonusGanho).toBe(100);
-    expect(r.dias[0]?.perdaBonus).toBe(0);
-    expect(r.dias[1]?.perdaBonus).toBe(50);
-  });
-
-  it("não concede bônus a aporte único feito no meio da avaliação quando a preservação está ativa", async () => {
-    const { calcAporteUnicoCiclo } = await import("@/lib/platform/engine");
-    const a = defaultState().assets.ouro;
-    a.days = [{mnq:1,lotes:0,meta:100},{mnq:1,lotes:0,meta:100}];
-    a.params.marginPerLot = 0;
-    a.params.stopoutPct = 0;
-    a.bonus.bonusCap = 100;
-    a.bonusSomenteFinanciada = true;
-    a.avaliacaoPorMesa = {[a.mesaFuturos ?? "tradefive"]:2};
-    const r = calcAporteUnicoCiclo(a, "ouro", 100, undefined, {
-      necessidades:[100,100], perdas:[0,0],
-    }, 1);
-    expect(r.depositoInicial).toBe(100);
-    expect(r.bonusGanho).toBe(0);
   });
 
   it("nunca projeta depósito negativo no ciclo com saldo inicial zero", () => {
