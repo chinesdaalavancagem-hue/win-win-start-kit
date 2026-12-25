@@ -84,7 +84,18 @@ export function parseBancas(raw: string | null): BancasDoc {
     const contasArquivadas = [...(Array.isArray(p.contasArquivadas) ? p.contasArquivadas : []), ...legadas];
     const presets = mesclarPresets(...bancas.map(b => b.state.presets), p.presets);
     const doc: BancasDoc = { carteira: normalizarCarteira(p.carteira), contasArquivadas, bancasVersion: 1, activeId, bancas, mesaAtiva, activeIdsMesa, mesasPersonalizadas, presets };
-    return { ...doc, forex: p.forex && Number.isFinite(p.forex.cfdBalance) && p.forex.bonus ? p.forex : forexLegado ?? forexDoDocumento(doc) };
+    // Se a última operação de uma banca foi reparada na normalização e não há
+    // movimentação posterior em outra banca, atualiza também o Forex compartilhado.
+    const ultimaAtividade = Math.max(0, ...bancas.flatMap((b) => [
+      ...b.state.log.map((e) => e.ts || 0),
+      ...Object.values(b.state.assets).flatMap((a) => a.bonus.log.map((e) => e.ts || 0)),
+    ]));
+    const bancaReparada = bancas.find((b) => {
+      const last = b.state.log.at(-1);
+      return last?.reparadoCustoPositivo === true && last.ts === ultimaAtividade;
+    });
+    const forexReparado = bancaReparada ? extrairForex(bancaReparada.state) : undefined;
+    return { ...doc, forex: forexReparado ?? (p.forex && Number.isFinite(p.forex.cfdBalance) && p.forex.bonus ? p.forex : forexLegado ?? forexDoDocumento(doc)) };
   }
   const first = novaBanca("Banca principal", isValidState(p) ? normalizeState(p) : defaultState());
   return { bancasVersion: 1, activeId: first.id, bancas: [first], mesaAtiva: "tradefive", activeIdsMesa: { tradefive: first.id }, forex: extrairForex(first.state), presets: mesclarPresets(first.state.presets) };
