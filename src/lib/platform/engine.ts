@@ -99,7 +99,7 @@ export const MESAS_FUTUROS: Record<MesaFuturos, { nome: string; consistencia: nu
   topstep: { nome: "Topstep", consistencia: 55, consistenciaFinanciada: 40, avaliacao: 2, payout: 5 },
   e8: { nome: "E8 Markets", consistencia: 0, consistenciaFinanciada: 0, avaliacao: 1, payout: 1 },
 };
-export interface Asset { bonusSomenteFinanciada?: boolean; vestVersion?: 1; mesaConfig?: MesaPersonalizada; params: Params; days: Day[]; attempt: Attempt; bonus: Bonus; mesaFuturos?: MesaFuturos; diasPorMesa?: Partial<Record<MesaFuturos, Day[]>>; avaliacaoPorMesa?: Partial<Record<MesaFuturos, number>> }
+export interface Asset { vestVersion?: 1; mesaConfig?: MesaPersonalizada; params: Params; days: Day[]; attempt: Attempt; bonus: Bonus; mesaFuturos?: MesaFuturos; diasPorMesa?: Partial<Record<MesaFuturos, Day[]>>; avaliacaoPorMesa?: Partial<Record<MesaFuturos, number>> }
 export interface ContinuacaoSaque {
   origem: "ouro" | "nasdaq"; numero: number;
   saldoAntes: number; saldoDepois: number; bruto: number; liquido: number;
@@ -475,21 +475,16 @@ function repararUltimoProfitComCustoRegistrado(p: any): void {
     : ASSETS.reduce((total, key) => total + Math.max(0, bonusAnterior[key].deposito || 0), 0);
 
   const bonusRestaurado = structuredClone(bonusAnterior);
-  const asset = p.assets[evento.asset as AssetKey];
-  const bonusBloqueado = asset?.bonusSomenteFinanciada === true &&
-    Number.isFinite(evento.day) && evento.day - 1 < diasAvaliacaoAtivo(asset, evento.asset as AssetKey);
-  const proprio = bonusBloqueado ? custo : Math.min(custo, Math.max(0, saldoAnterior));
-  let restante = bonusBloqueado ? 0 : custo - proprio;
+  const proprio = Math.min(custo, Math.max(0, saldoAnterior));
+  let restante = custo - proprio;
   let bonusConsumido = 0;
-  if (!bonusBloqueado) {
-    for (const key of [evento.asset as AssetKey, ...ASSETS.filter((x) => x !== evento.asset)]) {
-      const bonus = bonusRestaurado[key];
-      const debito = Math.min(Math.max(0, bonus.bonusAtual), restante);
-      bonus.bonusAtual = Math.max(0, bonus.bonusAtual - debito);
-      restante -= debito;
-      bonusConsumido += debito;
-      if (restante <= 0) break;
-    }
+  for (const key of [evento.asset as AssetKey, ...ASSETS.filter((x) => x !== evento.asset)]) {
+    const bonus = bonusRestaurado[key];
+    const debito = Math.min(Math.max(0, bonus.bonusAtual), restante);
+    bonus.bonusAtual = Math.max(0, bonus.bonusAtual - debito);
+    restante -= debito;
+    bonusConsumido += debito;
+    if (restante <= 0) break;
   }
   bonusRestaurado[evento.asset as AssetKey].deposito = Math.max(
     0, (bonusRestaurado[evento.asset as AssetKey].deposito || 0) - proprio,
@@ -883,11 +878,8 @@ export function handleProfit(s: State, key: AssetKey, realCfd?: number) {
     : 0;
   const delta = saque - custoDoDia;
   const cicloCusto = prev.prevCycleCost + custoDoDia;
-  const somenteFinanciada = a.bonusSomenteFinanciada === true && idx < diasAvaliacaoAtivo(a, key);
   const custoCfdAbsoluto = Math.abs(calc.custoSePassar);
-  const deb = somenteFinanciada
-    ? { proporcaoPropria: custoCfdAbsoluto > 0 ? 1 : 0, custoProprio: custoCfdAbsoluto, custoBonus: 0 }
-    : debitarCustoDoBonus(s, key, custoCfdAbsoluto);
+  const deb = debitarCustoDoBonus(s, key, custoCfdAbsoluto);
   // custoSePassar é negativo quando há perda; aplicar o próprio delta evita creditar o saldo por engano.
   atualizarSaldoReal(s, calc.custoSePassar);
   const custoProprioDia = taxaCobrada + deb.custoProprio;
@@ -950,18 +942,19 @@ export function handleStop(s: State, key: AssetKey, realCfd?: number) {
   const delta = calc.reprova - taxaCobrada;
   const prev = { prevAttempt: structuredClone(a.attempt), ...((key === "ouro" || key === "nasdaq") ? { prevOtherAssetAttempt: structuredClone(s.assets[key === "ouro" ? "nasdaq" : "ouro"].attempt) } : {}), ...(a.attempt.resultadosMesaEod ? { prevResultadosMesaEod: {...a.attempt.resultadosMesaEod} } : {}), prevBonusTodos: Object.fromEntries(ASSETS.map((k) => [k, structuredClone(s.assets[k].bonus)])) as Record<AssetKey, Bonus>, prevForexSaldoReal: s.forexSaldoReal, prevCfdBalance: s.cfdBalance, prevCounts: { ...s.counts }, prevDayIndex: a.attempt.currentDayIndex, prevCycleCost: a.attempt.cycleCost || 0, prevCustoProprioAcumulado: a.attempt.custoProprioAcumulado || 0, prevTotalGasto: s.totalGasto, prevBonusDeposito: a.bonus.deposito || 0, prevBonusAtual: a.bonus.bonusAtual || 0 };
   const custoTotalCiclo = prev.prevCycleCost + taxaCobrada;
-  const somenteFinanciada = a.bonusSomenteFinanciada === true && idx < diasAvaliacaoAtivo(a, key);
+  const deb = calc.reprova < 0
+    ? debitarCustoDoBonus(s, key, -calc.reprova)
+    : { proporcaoPropria: 1, custoProprio: 0, custoBonus: 0 };
   if (calc.reprova >= 0) a.bonus.deposito = (a.bonus.deposito || 0) + calc.reprova;
-  else if (!somenteFinanciada) debitarCustoDoBonus(s, key, -calc.reprova);
   atualizarSaldoReal(s, calc.reprova);
-  const custoProprioDia = somenteFinanciada ? Math.max(0, -calc.reprova) : 0;
+  const custoProprioDia = deb.custoProprio;
   const resultadoReal = calc.reprova - custoTotalCiclo;
   s.cfdBalance += delta;
   s.totalGasto += taxaCobrada;
   s.counts.reprovadas++;
   a.attempt = freshAttempt();
   if (key === "ouro" || key === "nasdaq") s.assets[key === "ouro" ? "nasdaq" : "ouro"].attempt = freshAttempt();
-  pushLog(s, { ...(key === "saque2" ? {origemSaque: a.params.ativoReal === "nasdaq" ? "nasdaq" as const : "ouro" as const} : {}), asset: key, day: idx + 1, tipo: "reprovada", delta, saldoApos: s.cfdBalance, bruto: calc.reprova, taxaCobrada, custoCiclo: custoTotalCiclo, proporcaoPropria: 1, custoProprioDia, custoBonusDia: 0, custoProprioCiclo: prev.prevCustoProprioAcumulado + custoProprioDia, resultadoReal, cfdTeorico: teorico, cfdReal: calc.reprova, spread: calc.reprova - teorico, ...prev });
+  pushLog(s, { ...(key === "saque2" ? {origemSaque: a.params.ativoReal === "nasdaq" ? "nasdaq" as const : "ouro" as const} : {}), asset: key, day: idx + 1, tipo: "reprovada", delta, saldoApos: s.cfdBalance, bruto: calc.reprova, taxaCobrada, custoCiclo: custoTotalCiclo, proporcaoPropria: deb.proporcaoPropria, custoProprioDia, custoBonusDia: deb.custoBonus, custoProprioCiclo: prev.prevCustoProprioAcumulado + custoProprioDia, resultadoReal, cfdTeorico: teorico, cfdReal: calc.reprova, spread: calc.reprova - teorico, ...prev });
 }
 
 export function undoLast(s: State) {
@@ -1149,7 +1142,6 @@ export function aporteMinimoComBonus(falta: number, bonusPct: number, espacoBonu
 export function projetarAportesFuturos(o: {
   necessidades: number[]; perdas: number[]; indiceAtual: number;
   saldoReal: number; bonusAtual: number; bonusPct: number; bonusCapRestante: number;
-  preservarBonusNaAvaliacao?: boolean; diasAvaliacao?: number;
 }) {
   let proprio = Math.max(0, o.saldoReal || 0);
   let bonus = Math.max(0, o.bonusAtual || 0);
@@ -1159,22 +1151,14 @@ export function projetarAportesFuturos(o: {
     const proprioAntes = proprio, bonusAntes = bonus;
     const saldoAntes = proprioAntes + bonusAntes;
     if (indice < o.indiceAtual) return { proprioAntes, bonusAntes, saldoAntes, deposito: 0, bonusGanho: 0 };
-    // Na avaliação, o bônus existente fica reservado: a cobertura e as perdas
-    // desse dia são suportadas exclusivamente pelo saldo próprio.
-    const somenteProprio = o.preservarBonusNaAvaliacao === true && indice < (o.diasAvaliacao ?? 0);
-    const falta = Math.max(0, necessario - (somenteProprio ? proprioAntes : saldoAntes));
-    const deposito = somenteProprio ? falta : aporteMinimoComBonus(falta, o.bonusPct, capRestante);
-    const bonusGanho = somenteProprio ? 0 : Math.min(deposito * taxa, capRestante);
+    const falta = Math.max(0, necessario - saldoAntes);
+    const deposito = aporteMinimoComBonus(falta, o.bonusPct, capRestante);
+    const bonusGanho = Math.min(deposito * taxa, capRestante);
     capRestante = Math.max(0, capRestante - bonusGanho);
     const perda = Math.max(0, o.perdas[indice] || 0);
-    if (somenteProprio) {
-      proprio = Math.max(0, proprio + deposito - perda);
-      // Não debita nem o bônus já existente nem concede bônus novo na avaliação.
-    } else {
-      const restante = Math.max(0, perda - (proprio + deposito));
-      proprio = Math.max(0, proprio + deposito - perda);
-      bonus = Math.max(0, bonus + bonusGanho - restante);
-    }
+    const restante = Math.max(0, perda - (proprio + deposito));
+    proprio = Math.max(0, proprio + deposito - perda);
+    bonus = Math.max(0, bonus + bonusGanho - restante);
     return { proprioAntes, bonusAntes, saldoAntes, deposito, bonusGanho };
   });
 }
@@ -1239,11 +1223,10 @@ export function calcCaixaCiclo(a: Asset, key: AssetKey, bonusPct: number, inicio
         perdaPropria: 0, perdaBonus: 0, proprioRestante: proprioAntes,
         bonusRestante: bonusAntes, caixaAcumulado: taxa + depositado };
     }
-    const somenteFinanciada = a.bonusSomenteFinanciada === true && i < diasAvaliacaoAtivo(a, key);
-    const falta = Math.max(0, necessario - (somenteFinanciada ? proprioAntes : saldoAntes));
+    const falta = Math.max(0, necessario - saldoAntes);
     const espaco = Math.max(0, cap - (inicio?.bonusUtilizado ?? 0) - bonusTotal);
-    const deposito = somenteFinanciada ? falta : aporteMinimoComBonus(falta, bonusPct, espaco);
-    const bonusGanho = somenteFinanciada ? 0 : Math.min(deposito * p, espaco);
+    const deposito = aporteMinimoComBonus(falta, bonusPct, espaco);
+    const bonusGanho = Math.min(deposito * p, espaco);
     proprio += deposito; bonus += bonusGanho; bonusTotal += bonusGanho; depositado += deposito;
     const proprioDisponivel = proprioAntes + deposito;
     const bonusDisponivel = bonusAntes + bonusGanho;
@@ -1256,7 +1239,7 @@ export function calcCaixaCiclo(a: Asset, key: AssetKey, bonusPct: number, inicio
       ? Math.min(proprioDisponivel, folgaTotal / (1 + bonusDisponivel / proprioDisponivel))
       : 0;
     const deProprio = Math.min(perda, proprio);
-    const deBonus = somenteFinanciada ? 0 : Math.min(Math.max(0, perda - deProprio), bonus);
+    const deBonus = Math.min(Math.max(0, perda - deProprio), bonus);
     perdaPropriaTotal += deProprio;
     perdaBonusTotal += deBonus;
     proprio -= deProprio;
@@ -1302,9 +1285,7 @@ export function calcAporteUnicoCiclo(
     computeAssetCalcs(a, key)[i]?.custoSePassar ?? 0));
   const simular = (deposito: number) => {
     let proprio = proprioInicial + deposito;
-    const bonusGanho = a.bonusSomenteFinanciada === true && indiceAtual > 0 && indiceAtual < diasAvaliacaoAtivo(a, key)
-      ? 0
-      : Math.min(deposito * p, espacoBonus);
+    const bonusGanho = Math.min(deposito * p, espacoBonus);
     let bonus = bonusInicial + bonusGanho;
     let perdaPropriaTotal = 0, perdaBonusTotal = 0;
     const dias: AporteUnicoDia[] = [];
@@ -1316,12 +1297,11 @@ export function calcAporteUnicoCiclo(
           perda:0, perdaPropria:0, perdaBonus:0, proprioDepois:proprio, bonusDepois:bonus});
         continue;
       }
-      const bonusBloqueado = a.bonusSomenteFinanciada === true && i < diasAvaliacaoAtivo(a, key);
-      const disponivel = proprio + (bonusBloqueado ? 0 : bonus);
+      const disponivel = proprio + bonus;
       if (disponivel + 0.000001 < necessario) return {viavel:false, bonusGanho, dias};
       const perda = perdas[i] ?? 0;
       const perdaPropria = Math.min(perda, proprio);
-      const perdaBonus = bonusBloqueado ? 0 : Math.min(Math.max(0, perda - perdaPropria), bonus);
+      const perdaBonus = Math.min(Math.max(0, perda - perdaPropria), bonus);
       proprio = Math.max(0, proprio - perdaPropria);
       bonus = Math.max(0, bonus - perdaBonus);
       perdaPropriaTotal += perdaPropria;
