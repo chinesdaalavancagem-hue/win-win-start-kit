@@ -77,6 +77,7 @@ describe("saldo real e crédito Forex", () => {
     expect(registro.cfdReal).toBe(-120);
     expect(registro.custoProprioDia).toBe(100);
     expect(registro.custoBonusDia).toBe(20);
+    expect(registro.reparadoCustoRegistrado).toBe(true);
     expect(registro.reparadoCustoPositivo).toBe(true);
   });
 });
