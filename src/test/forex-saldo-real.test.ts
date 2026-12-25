@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aplicarDeposito, aplicarSaque, atualizarSaldoReal, defaultState, handleProfit } from "../lib/platform/engine";
+import { aplicarDeposito, aplicarSaque, atualizarSaldoReal, defaultState, handleProfit, normalizeState } from "../lib/platform/engine";
 import { aplicarForex, extrairForex } from "../lib/platform/bancas";
 
 describe("saldo real e crédito Forex", () => {
@@ -33,5 +33,50 @@ describe("saldo real e crédito Forex", () => {
     handleProfit(s, "ouro", -120);
     expect(s.forexSaldoReal).toBe(0);
     expect(s.assets.ouro.bonus.bonusAtual).toBe(80);
+  });
+  it("trata valor positivo digitado no Profit como custo e debita saldo próprio e bônus", () => {
+    const s = defaultState();
+    s.assets.ouro.params.taxa = 0;
+    aplicarDeposito(s, "ouro", 100);
+    handleProfit(s, "ouro", 120);
+    expect(s.forexSaldoReal).toBe(0);
+    expect(s.assets.ouro.bonus.bonusAtual).toBe(80);
+    expect(s.log.at(-1)?.cfdReal).toBe(-120);
+    expect(s.log.at(-1)?.custoProprioDia).toBe(100);
+    expect(s.log.at(-1)?.custoBonusDia).toBe(20);
+  });
+  it("repara o último registro legado quando o custo do Profit foi salvo como valor positivo", () => {
+    const s = defaultState();
+    s.assets.ouro.params.taxa = 0;
+    aplicarDeposito(s, "ouro", 100);
+    handleProfit(s, "ouro", -120);
+    const evento = s.log.at(-1)!;
+
+    // Simula o registro antigo: o campo positivo foi interpretado como lucro,
+    // então os saldos permaneceram iguais aos snapshots anteriores.
+    s.forexSaldoReal = evento.prevForexSaldoReal!;
+    for (const key of ["nasdaq", "ouro", "saque2"] as const) {
+      s.assets[key].bonus = structuredClone(evento.prevBonusTodos![key]);
+    }
+    s.cfdBalance = evento.prevCfdBalance! + 120;
+    s.assets.ouro.attempt.cycleCost = -120;
+    s.assets.ouro.attempt.custoProprioAcumulado = 0;
+    evento.cfdReal = 120;
+    evento.custoDia = -120;
+    evento.custoProprioDia = 0;
+    evento.custoBonusDia = 0;
+    evento.custoCiclo = -120;
+    evento.delta = 120;
+    evento.saldoApos = s.cfdBalance;
+
+    const corrigido = normalizeState(s);
+    const registro = corrigido.log.at(-1)!;
+    expect(corrigido.forexSaldoReal).toBe(0);
+    expect(corrigido.assets.ouro.bonus.bonusAtual).toBe(80);
+    expect(corrigido.assets.ouro.attempt.cycleCost).toBe(120);
+    expect(registro.cfdReal).toBe(-120);
+    expect(registro.custoProprioDia).toBe(100);
+    expect(registro.custoBonusDia).toBe(20);
+    expect(registro.reparadoCustoPositivo).toBe(true);
   });
 });
