@@ -45,7 +45,22 @@ export function Bancas({ load, save, isAdmin, onPublishOfficial, onSignOut }: { 
     return task;
   }, [save]);
 
-  useEffect(() => { load().then((r) => { const original = parseBancas(r); const d = migrarE8Markets(original); docRef.current = d; setDoc(d); if (d !== original) void save(JSON.stringify(d)); }).catch(() => setErr(true)); }, [load, save]);
+  useEffect(() => { load().then((r) => {
+    const original = parseBancas(r);
+    const d = migrarE8Markets(original);
+    docRef.current = d;
+    setDoc(d);
+    let reparouAgora = false;
+    try {
+      const salvo = r ? JSON.parse(r) : null;
+      const jaReparados = new Set<string>((salvo?.bancas ?? []).flatMap((b: any) =>
+        (b.state?.log ?? []).filter((e: any) => e.reparadoCustoRegistrado === true)
+          .map((e: any) => `${b.id}:${e.id}`)));
+      reparouAgora = d.bancas.some((b) => b.state.log.some((e) =>
+        e.reparadoCustoRegistrado === true && !jaReparados.has(`${b.id}:${e.id}`)));
+    } catch { /* Se o formato antigo não puder ser lido, não força uma gravação. */ }
+    if (d !== original || reparouAgora) void save(JSON.stringify(d));
+  }).catch(() => setErr(true)); }, [load, save]);
 
   useEffect(() => {
     const receber = (event: MessageEvent) => {
