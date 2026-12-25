@@ -916,7 +916,7 @@ export function handleProfit(s: State, key: AssetKey, realCfd?: number) {
     forexProprio: continuacao.segundo.proprioRecuperavel, forexBonus: continuacao.segundo.bonusRestante,
     bonusUtilizado: continuacao.bonusUtilizado + continuacao.segundo.bonusTotal, bonusCap: continuacao.segundo.bonusCap,
   } satisfies ContinuacaoSaque : undefined;
-  pushLog(s, { ...(continuacao ? {origemSaque: continuacao.origemKey, resultadoMesa} : {}), ...(registroSaque ? {continuacaoSaque: registroSaque} : {}), asset: key, day: idx + 1, tipo, delta, saldoApos: s.cfdBalance, custoDia: calc.custoSePassar, custoCiclo: cicloCusto, taxaCobrada, saque, proporcaoPropria: deb.proporcaoPropria, custoProprioDia, custoBonusDia: deb.custoBonus, custoProprioCiclo: isLast ? custoProprioAcumulado : null, resultadoReal, cfdTeorico: teorico, cfdReal: calc.custoSePassar, spread: -calc.custoSePassar - teorico, ...prev });
+  pushLog(s, { ...(continuacao ? {origemSaque: continuacao.origemKey, resultadoMesa} : {}), ...(registroSaque ? {continuacaoSaque: registroSaque} : {}), asset: key, day: idx + 1, tipo, delta, saldoApos: s.cfdBalance, custoDia: calc.custoSePassar, custoCiclo: cicloCusto, taxaCobrada, saque, proporcaoPropria: deb.proporcaoPropria, custoProprioDia, custoBonusDia: deb.custoBonus, custoProprioCiclo: isLast ? custoProprioAcumulado : null, resultadoReal, cfdTeorico: teorico, cfdReal: calc.custoSePassar, spread: Math.abs(calc.custoSePassar) - Math.abs(teorico), ...prev });
 
   // Ao avançar por Profit, recalcula automaticamente os lotes dos dias restantes.
   // A nova dívida inclui a taxa inicial e a perda CFD integral já realizada,
