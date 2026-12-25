@@ -728,7 +728,7 @@ export function custosReaisCiclo(log: LogEntry[], key: AssetKey): Record<number,
     if (!ativos.includes(evento.asset) || evento.tipo !== "profit" || !Number.isFinite(evento.cfdReal)) continue;
     // A dívida da estratégia considera a perda CFD integral, mesmo quando parte
     // dela foi coberta pelo bônus, e soma a taxa da mesa cobrada no dia.
-    const perdaCfd = Math.max(0, -Number(evento.cfdReal));
+    const perdaCfd = Math.abs(Number(evento.cfdReal));
     const taxaMesa = Math.max(0, Number(evento.taxaCobrada) || 0);
     custos[evento.day - 1] = (custos[evento.day - 1] ?? 0) + perdaCfd + taxaMesa;
   }
