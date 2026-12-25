@@ -53,7 +53,8 @@ describe("mesma conta de aporte no card e no caixa", () => {
     expect(dia1.deposito).toBe(100);
     expect(dia1.bonusGanho).toBe(100);
     expect(dia2.bonusAntes).toBe(700);
-    expect(dia2.deposito).toBe(0);
+    expect(dia2.deposito).toBe(400);
+    expect(dia2.bonusGanho).toBe(400);
   });
 
   it("calcula o menor aporte único para atravessar todos os dias sem novos depósitos", async () => {
