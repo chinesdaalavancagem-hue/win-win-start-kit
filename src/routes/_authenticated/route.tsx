@@ -31,7 +31,7 @@ export const Route = createFileRoute("/_authenticated")({
       });
       if (!deviceResponse.ok) {
         // Indisponibilidade temporária da checagem não é revogação de dispositivo.
-        return { user: data.user, termsCheckError: false, deviceBlocked: false, deviceCheckError: true };
+        return { user: data.user, termsCheckError: false, deviceBlocked: false };
       }
       const device = await deviceResponse.json() as { allowed?: boolean };
       return { user: data.user, termsCheckError: false, deviceBlocked: device.allowed === false, deviceCheckError: device.allowed !== true };
@@ -45,7 +45,7 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function AuthenticatedLayout() {
-  const { termsCheckError, deviceBlocked, deviceCheckError } = Route.useRouteContext();
+  const { termsCheckError, deviceBlocked } = Route.useRouteContext();
   const [retrying, setRetrying] = useState(false);
   const [revoked, setRevoked] = useState(false);
 
