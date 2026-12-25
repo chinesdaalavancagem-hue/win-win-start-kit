@@ -29,8 +29,12 @@ export const Route = createFileRoute("/_authenticated")({
       const deviceResponse = await fetch("/api/dispositivos/", {
         headers: { authorization: `Bearer ${token}` }, cache: "no-store", credentials: "same-origin",
       });
-      const device = deviceResponse.ok ? await deviceResponse.json() as { allowed?: boolean } : null;
-      return { user: data.user, termsCheckError: false, deviceBlocked: device?.allowed !== true };
+      if (!deviceResponse.ok) {
+        // Indisponibilidade temporária da checagem não é revogação de dispositivo.
+        return { user: data.user, termsCheckError: false, deviceBlocked: false, deviceCheckError: true };
+      }
+      const device = await deviceResponse.json() as { allowed?: boolean };
+      return { user: data.user, termsCheckError: false, deviceBlocked: device.allowed === false, deviceCheckError: device.allowed !== true };
     } catch (error) {
       // Preserva redirecionamentos intencionais; erros de rede/consulta exibem mensagem.
       if (error && typeof error === "object" && "options" in error) throw error;
@@ -41,7 +45,7 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function AuthenticatedLayout() {
-  const { termsCheckError, deviceBlocked } = Route.useRouteContext();
+  const { termsCheckError, deviceBlocked, deviceCheckError } = Route.useRouteContext();
   const [retrying, setRetrying] = useState(false);
   const [revoked, setRevoked] = useState(false);
 
@@ -53,11 +57,26 @@ function AuthenticatedLayout() {
         const { data } = await supabase.auth.getSession();
         if (!data.session?.access_token) return;
         const response = await fetch("/api/dispositivos/", { headers: { authorization: `Bearer ${data.session.access_token}` }, credentials: "same-origin", cache: "no-store" });
-        if (!response.ok || (await response.json() as { allowed?: boolean }).allowed !== true) if (alive) setRevoked(true);
-      } catch { if (alive) setRevoked(true); }
+        // Só bloqueia quando o servidor responde explicitamente allowed=false.
+        // Timeout, troca de aplicativo, rede suspensa ou HTTP 5xx não revogam a sessão.
+        if (!response.ok) return;
+        const result = await response.json() as { allowed?: boolean };
+        if (alive && result.allowed === false) setRevoked(true);
+        else if (alive && result.allowed === true) setRevoked(false);
+      } catch {
+        // Ao voltar do segundo plano, a rede pode demorar a retomar. Mantém o acesso atual.
+      }
     };
-    const timer = window.setInterval(() => void check(), 60_000);
-    return () => { alive = false; window.clearInterval(timer); };
+    const onVisible = () => { if (document.visibilityState === "visible") void check(); };
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void check(); }, 60_000);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pageshow", onVisible);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pageshow", onVisible);
+    };
   }, [termsCheckError, deviceBlocked]);
 
   if (termsCheckError) {
