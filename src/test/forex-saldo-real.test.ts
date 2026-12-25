@@ -168,6 +168,8 @@ describe("saldo real e crédito Forex", () => {
     expect(s.log.at(-1)?.cfdReal).toBe(-100);
     const custos = custosReaisCiclo(s.log, "nasdaq");
     expect(custos[0]).toBe(200); // US$ 100 de perda CFD + US$ 100 de taxa
+    const registroAntigo = { ...s.log.at(-1)!, cfdReal: 100 };
+    expect(custosReaisCiclo([registroAntigo], "nasdaq")[0]).toBe(200); // Compatibilidade com histórico antigo
     expect(a.attempt.currentDayIndex).toBe(1);
     expect(a.days[1]!.lotes).toBeGreaterThan(loteD2Antes);
     expect(a.days[1]!.lotes).toBeCloseTo(6, 2);
