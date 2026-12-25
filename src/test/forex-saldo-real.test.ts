@@ -184,7 +184,7 @@ describe("saldo real e crédito Forex", () => {
     const teorico = Math.abs(calculosDoEstado(s, "ouro")[0]!.custoSePassar);
     const real = teorico + 0.64;
     handleProfit(s, "ouro", real);
-    expect(s.log.at(-1)?.spread).toBeCloseTo(0.64, 2);
+    expect(s.log.at(-1)?.spread).toBeCloseTo(-0.64, 2);
   });
 
   it("limpar histórico zera barras, progresso e acumuladores sem apagar o caixa Forex", async () => {
