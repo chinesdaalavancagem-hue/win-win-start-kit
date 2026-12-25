@@ -453,6 +453,7 @@ function repararUltimoProfitComCustoRegistrado(p: any): void {
 
   // O valor negativo do CFD é a perda real registrada. Os snapshots preservam
   // exatamente o saldo próprio e os bônus disponíveis antes dessa operação.
+  const valorFoiSalvoPositivo = evento.cfdReal > 0;
   const custo = Math.abs(evento.cfdReal);
   const saldoAnterior = evento.prevForexSaldoReal;
   const bonusAnterior = evento.prevBonusTodos as Record<AssetKey, Bonus> | undefined;
@@ -498,7 +499,7 @@ function repararUltimoProfitComCustoRegistrado(p: any): void {
   evento.saldoApos = p.cfdBalance;
   evento.spread = -custo - (Number.isFinite(evento.cfdTeorico) ? evento.cfdTeorico : -custo);
   evento.reparadoCustoRegistrado = true;
-  if (evento.cfdReal > 0) evento.reparadoCustoPositivo = true;
+  if (valorFoiSalvoPositivo) evento.reparadoCustoPositivo = true;
   if (evento.tipo === "aprovada") {
     const custoProprioCiclo = (Number(evento.prevCustoProprioAcumulado) || 0) + proprio + taxa;
     evento.custoProprioCiclo = custoProprioCiclo;
