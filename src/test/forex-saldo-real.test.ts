@@ -175,6 +175,19 @@ describe("saldo real e crédito Forex", () => {
     expect(a.days[1]!.lotes).toBeCloseTo(6, 2);
   });
 
+
+  it("registra slippage do Profit como diferença entre os módulos real e teórico", () => {
+    const s = defaultState();
+    const a = s.assets.ouro;
+    a.params.taxa = 0;
+    // Captura o custo teórico antes de liquidar com custo real diferente.
+    const { calculosDoEstado } = require("../lib/platform/engine") as typeof import("../lib/platform/engine");
+    const teorico = Math.abs(calculosDoEstado(s, "ouro")[0]!.custoSePassar);
+    const real = teorico + 0.64;
+    handleProfit(s, "ouro", real);
+    expect(s.log.at(-1)?.spread).toBeCloseTo(0.64, 2);
+  });
+
   it("limpar histórico zera barras, progresso e acumuladores sem apagar o caixa Forex", async () => {
     const { limparHistorico } = await import("../lib/platform/engine");
     const s = defaultState();
