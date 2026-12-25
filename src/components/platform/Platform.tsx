@@ -297,7 +297,8 @@ function Settle({ risco, custo, reprova, onProfit, onStop }: { risco: boolean; c
   const valorPreenchido = valor.trim() !== "";
   const valorConvertido = valorPreenchido ? parseResultadoCfd(valor) : teorico;
   const valorInvalido = valorConvertido === null;
-  const real = valorConvertido ?? teorico;
+  // No Profit, o usuário informa o custo perdido no CFD; aceita valor positivo ou negativo.
+  const real = valorConvertido === null ? teorico : modo === "profit" ? -Math.abs(valorConvertido) : valorConvertido;
   const spread = valorInvalido ? null : real - teorico;
   const abrir = (m: "profit" | "stop") => { setModo(m); setValor(String(Math.round((m === "profit" ? -custo : reprova) * 100) / 100)); };
   if (!modo) return (
@@ -310,7 +311,7 @@ function Settle({ risco, custo, reprova, onProfit, onStop }: { risco: boolean; c
     <div className="mt-3 rounded-lg border border-primary/50 bg-secondary p-3">
       <p className="text-sm font-semibold">{modo === "profit" ? "✅ Registrar Profit" : "🛑 Registrar reprovação"}</p>
       <p className="mt-1 font-mono text-xs text-muted-foreground">Valor teórico no CFD: <span className={teorico >= 0 ? "text-market-up" : "text-market-down"}>{fmtSigned(teorico)}</span></p>
-      <label className="mt-2 block text-xs text-muted-foreground" htmlFor="valor-real">Valor real liquidado no CFD ($, use − para perda)</label>
+      <label className="mt-2 block text-xs text-muted-foreground" htmlFor="valor-real">{modo === "profit" ? "Custo real no CFD ($, pode digitar o valor positivo)" : "Resultado real liquidado no CFD ($, use − para perda)"}</label>
       <input id="valor-real" inputMode="decimal" enterKeyHint="done" value={valor} onChange={(e) => setValor(e.target.value)} autoFocus
         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (valorInvalido) return; setModo(null); (modo === "profit" ? onProfit : onStop)(real); } else if (e.key === "Escape") setModo(null); }}
         className="mt-1 w-full rounded-md border bg-background px-2 py-1.5 font-mono text-foreground" />
