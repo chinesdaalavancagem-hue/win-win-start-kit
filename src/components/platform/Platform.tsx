@@ -299,7 +299,7 @@ function Settle({ risco, custo, reprova, onProfit, onStop }: { risco: boolean; c
   const valorInvalido = valorConvertido === null;
   // No Profit, o usuário informa o custo perdido no CFD; aceita valor positivo ou negativo.
   const real = valorConvertido === null ? teorico : modo === "profit" ? -Math.abs(valorConvertido) : valorConvertido;
-  const spread = valorInvalido ? null : real - teorico;
+  const spread = valorInvalido ? null : modo === "profit" ? Math.abs(real) - Math.abs(teorico) : real - teorico;
   const abrir = (m: "profit" | "stop") => { setModo(m); setValor(String(Math.round((m === "profit" ? -custo : reprova) * 100) / 100)); };
   if (!modo) return (
     <div className="mt-3 grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-1.5 sm:grid-cols-2 sm:gap-2">
@@ -1458,7 +1458,7 @@ function LogList({ state }: { state: State }) {
               <span className="text-cyan-400 group-open:rotate-90" aria-hidden="true">›</span>
             </summary>
             <div className="mt-2 rounded-lg border border-cyan-900/40 bg-[#030d1a] p-3 leading-relaxed text-slate-300">
-              <p>{tipoLabel(e.tipo, e.asset)} · {date}{extra}{typeof e.spread === "number" && Math.abs(e.spread) >= 0.005 && <> · slippage <span className={e.spread >= 0 ? "text-market-up" : "text-market-down"}>{fmtSigned(e.spread)}</span></>}</p>
+              <p>{tipoLabel(e.tipo, e.asset)} · {date}{extra}{(() => { const slippage = (e.tipo === "profit" || e.tipo === "aprovada") && typeof e.cfdReal === "number" && typeof e.cfdTeorico === "number" ? Math.abs(e.cfdReal) - Math.abs(e.cfdTeorico) : e.spread; return typeof slippage === "number" && Math.abs(slippage) >= 0.005 ? <> · slippage <span className={slippage >= 0 ? "text-market-up" : "text-market-down"}>{fmtSigned(slippage)}</span></> : null; })()}</p>
               <p className="mt-1">{destaqueProprio ? "Resultado próprio (sem bônus)" : "Resultado líquido registrado"}: <span className={impactoProprio >= 0 ? "text-market-up" : "text-market-down"}>{fmtSigned(impactoProprio)}</span></p>
               {destaqueProprio && <p className="mt-1 text-[11px] text-slate-400">Movimentação contábil, incluindo bônus: {fmtSigned(e.delta)}</p>}
               <p className="mt-1 text-[11px] text-slate-500">Registro histórico da plataforma, não confirmação externa da corretora.</p>
