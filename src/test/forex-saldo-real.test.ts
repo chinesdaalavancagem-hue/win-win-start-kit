@@ -110,4 +110,50 @@ describe("saldo real e crédito Forex", () => {
     expect(registro.reparadoCustoRegistrado).toBe(true);
   });
 
+
+  it("não aumenta saldo próprio ao registrar perda CFD com saldo e bônus zerados", () => {
+    const s = defaultState();
+    s.assets.ouro.params.taxa = 0;
+    s.forexSaldoReal = 0;
+    s.assets.ouro.bonus.deposito = 0;
+    s.assets.ouro.bonus.bonusAtual = 0;
+    handleProfit(s, "ouro", 75);
+    expect(s.forexSaldoReal).toBe(0);
+    expect(s.assets.ouro.bonus.deposito).toBe(0);
+    expect(s.assets.ouro.bonus.bonusAtual).toBe(0);
+    expect(s.log.at(-1)?.custoProprioDia).toBe(0);
+    expect(s.log.at(-1)?.custoBonusDia).toBe(0);
+  });
+  it("reduz o saldo próprio pelo custo CFD quando há dinheiro disponível", () => {
+    const s = defaultState();
+    s.assets.ouro.params.taxa = 0;
+    aplicarDeposito(s, "ouro", 200);
+    handleProfit(s, "ouro", 75);
+    expect(s.forexSaldoReal).toBe(125);
+    expect(s.assets.ouro.bonus.bonusAtual).toBe(200);
+    expect(s.assets.ouro.bonus.deposito).toBe(125);
+  });
+  it("limpar histórico zera barras, progresso e acumuladores sem apagar o caixa Forex", async () => {
+    const { limparHistorico } = await import("../lib/platform/engine");
+    const s = defaultState();
+    s.log.push({ id: 1, ts: 1, asset: "ouro", day: 1, tipo: "profit", delta: 1, saldoApos: 1 });
+    s.counts = { aprovadas: 2, reprovadas: 1 };
+    s.totalGasto = 45;
+    s.forexSaldoReal = 300;
+    s.assets.ouro.attempt = {
+      currentDayIndex: 2, cycleCost: 80, custoProprioAcumulado: 50,
+      resultadosMesaEod: { "0": 800, "1": 900 },
+    };
+    s.assets.nasdaq.attempt.resultadosMesaEod = { "0": 500 };
+    s.assets.saque2.attempt.resultadosMesaEod = { "0": 200 };
+    limparHistorico(s);
+    expect(s.log).toHaveLength(0);
+    expect(s.counts).toEqual({ aprovadas: 0, reprovadas: 0 });
+    expect(s.totalGasto).toBe(0);
+    for (const key of ["ouro", "nasdaq", "saque2"] as const) {
+      expect(s.assets[key].attempt).toEqual({ currentDayIndex: 0, cycleCost: 0, custoProprioAcumulado: 0 });
+    }
+    expect(s.forexSaldoReal).toBe(300);
+  });
+
 });
