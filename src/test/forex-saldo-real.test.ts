@@ -133,6 +133,22 @@ describe("saldo real e crédito Forex", () => {
     expect(s.assets.ouro.bonus.bonusAtual).toBe(200);
     expect(s.assets.ouro.bonus.deposito).toBe(125);
   });
+  it("consome primeiro o saldo próprio e depois o bônus ao registrar Profit", () => {
+    const s = defaultState();
+    s.assets.ouro.params.taxa = 0;
+    s.assets.ouro.bonus.percentual = 150;
+    aplicarDeposito(s, "ouro", 71);
+    expect(s.forexSaldoReal).toBe(71);
+    expect(s.assets.ouro.bonus.bonusAtual).toBeCloseTo(106.5, 2);
+
+    handleProfit(s, "ouro", -172.16);
+
+    expect(s.forexSaldoReal).toBe(0);
+    expect(s.assets.ouro.bonus.bonusAtual).toBeCloseTo(5.34, 2);
+    expect(s.log.at(-1)?.custoProprioDia).toBe(71);
+    expect(s.log.at(-1)?.custoBonusDia).toBeCloseTo(101.16, 2);
+  });
+
   it("recalcula os lotes dos dias seguintes após Profit considerando taxa e perda CFD integral", () => {
     const s = defaultState();
     const a = s.assets.nasdaq;
