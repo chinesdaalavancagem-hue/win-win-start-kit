@@ -884,9 +884,10 @@ export function handleProfit(s: State, key: AssetKey, realCfd?: number) {
   const delta = saque - custoDoDia;
   const cicloCusto = prev.prevCycleCost + custoDoDia;
   const somenteFinanciada = a.bonusSomenteFinanciada === true && idx < diasAvaliacaoAtivo(a, key);
+  const custoCfdAbsoluto = Math.abs(calc.custoSePassar);
   const deb = somenteFinanciada
-    ? { proporcaoPropria: 1, custoProprio: Math.max(0, calc.custoSePassar), custoBonus: 0 }
-    : debitarCustoDoBonus(s, key, calc.custoSePassar);
+    ? { proporcaoPropria: custoCfdAbsoluto > 0 ? 1 : 0, custoProprio: custoCfdAbsoluto, custoBonus: 0 }
+    : debitarCustoDoBonus(s, key, custoCfdAbsoluto);
   // custoSePassar é negativo quando há perda; aplicar o próprio delta evita creditar o saldo por engano.
   atualizarSaldoReal(s, calc.custoSePassar);
   const custoProprioDia = taxaCobrada + deb.custoProprio;
