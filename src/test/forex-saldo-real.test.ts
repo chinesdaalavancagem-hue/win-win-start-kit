@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aplicarDeposito, aplicarSaque, atualizarSaldoReal, defaultState, handleProfit, normalizeState } from "../lib/platform/engine";
+import { aplicarDeposito, aplicarSaque, atualizarSaldoReal, ajustarLotesParaLucro, custosReaisCiclo, defaultState, handleProfit, normalizeState } from "../lib/platform/engine";
 import { aplicarForex, extrairForex } from "../lib/platform/bancas";
 
 describe("saldo real e crédito Forex", () => {
@@ -133,6 +133,29 @@ describe("saldo real e crédito Forex", () => {
     expect(s.assets.ouro.bonus.bonusAtual).toBe(200);
     expect(s.assets.ouro.bonus.deposito).toBe(125);
   });
+  it("recalcula os lotes dos dias seguintes após Profit considerando taxa e perda CFD integral", () => {
+    const s = defaultState();
+    const a = s.assets.nasdaq;
+    a.params.hfm = 1;
+    a.params.taxa = 100;
+    a.params.lucroDesejado = 100;
+    a.params.spreadPontosCfd = 0;
+
+    const planoInicial = ajustarLotesParaLucro(a, "nasdaq", 100);
+    expect(planoInicial.erro).toBeUndefined();
+    a.days = planoInicial.dias;
+    const loteD2Antes = a.days[1]!.lotes;
+
+    // Sem saldo próprio: a perda continua sendo dívida integral da estratégia.
+    handleProfit(s, "nasdaq", 100);
+
+    const custos = custosReaisCiclo(s.log, "nasdaq");
+    expect(custos[0]).toBe(200); // US$ 100 de perda CFD + US$ 100 de taxa
+    expect(a.attempt.currentDayIndex).toBe(1);
+    expect(a.days[1]!.lotes).toBeGreaterThan(loteD2Antes);
+    expect(a.days[1]!.lotes).toBeCloseTo(6, 2);
+  });
+
   it("limpar histórico zera barras, progresso e acumuladores sem apagar o caixa Forex", async () => {
     const { limparHistorico } = await import("../lib/platform/engine");
     const s = defaultState();
