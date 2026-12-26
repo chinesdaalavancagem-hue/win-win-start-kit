@@ -3,14 +3,7 @@ import { MAX_SAVED_DATA_LENGTH } from "@/lib/platform/save-errors";
 import { challengeAccountSchema } from "@/lib/prop-firms";
 import { deviceAllowed } from "@/lib/device-access.server";
 import { gunzipSync } from "node:zlib";
-
-const STORED_GZIP_PREFIX = "WOWGZIP1:";
-function decodeStoredAppData(value: string | null | undefined): string | null {
-  if (typeof value !== "string") return null;
-  if (!value.startsWith(STORED_GZIP_PREFIX)) return value;
-  try { return gunzipSync(Buffer.from(value.slice(STORED_GZIP_PREFIX.length), "base64"), { maxOutputLength: 100_000_000 }).toString("utf8"); }
-  catch { throw new Error("stored_app_data_corrupt"); }
-}
+import { decodeStoredAppData, STORED_GZIP_PREFIX } from "@/lib/platform/stored-app-data.server";
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -38,14 +31,13 @@ async function authenticatedUser(request: Request) {
   return error || !data.user ? null : data.user;
 }
 
-function compareStates(previous: string | null, next: string) {
+function compareStates(before: Record<string, unknown> | null, next: string) {
   const changes: Array<{ field: string; previous: unknown; next: unknown }> = [];
   let operation: Record<string, unknown> | undefined;
   let operationChanged = false;
   let operationRemoved = false;
   let removedOperation: Record<string, unknown> | undefined;
   try {
-    const before = previous ? JSON.parse(previous) as Record<string, unknown> : null;
     const after = JSON.parse(next) as Record<string, unknown>;
     const walk = (a: unknown, b: unknown, path: string) => {
       if (path === "activeTab" || path === "log" || path.startsWith("log.") || changes.length >= 20) return;
@@ -81,14 +73,13 @@ function compareStates(previous: string | null, next: string) {
     }
     return { changes, operation, operationChanged, operationRemoved, removedOperation, initialSave: !before };
   } catch {
-    return { changes: [], operation: undefined, operationChanged: false, operationRemoved: false, removedOperation: undefined, initialSave: !previous };
+    return { changes: [], operation: undefined, operationChanged: false, operationRemoved: false, removedOperation: undefined, initialSave: !before };
   }
 }
 
-function numericChanges(previous: string | null, next: Record<string, unknown>) {
+function numericChanges(before: Record<string, unknown> | null, next: Record<string, unknown>) {
   const changes: Array<{ banca_id: string; campo: string; valor_antigo: number; valor_novo: number }> = [];
-  if (!previous) return changes;
-  const before = JSON.parse(previous) as Record<string, unknown>;
+  if (!before) return changes;
   const bancas = (doc: Record<string, unknown>) => Array.isArray(doc.bancas)
     ? doc.bancas.filter((b): b is Record<string, unknown> => !!b && typeof b === "object" && !Array.isArray(b))
     : [{ id: "legado", state: doc }];
@@ -122,18 +113,22 @@ export const Route = createFileRoute("/api/plataforma/dados")({
       POST: async ({ request }) => {
         const user = await authenticatedUser(request);
         if (!user) return json({ error: "unauthorized" }, 401);
-        try { if (!(await deviceAllowed(request, user.id))) return json({ error: "unauthorized" }, 403); }
-        catch { return json({ error: "device_unavailable" }, 503); }
+        const { supabaseAdmin } = await getSupabaseAdmin();
+        const [deviceCheck, termsCheck, profileResult, previousResult] = await Promise.all([
+          deviceAllowed(request, user.id).then(allowed => ({ allowed })).catch(() => ({ error: true })),
+          import("@/lib/terms.server")
+            .then(({ getTermsStatusForUser }) => getTermsStatusForUser(user.id))
+            .then(status => ({ status })).catch(() => ({ error: true })),
+          supabaseAdmin.from("profiles").select("approved,rejected").eq("id", user.id).maybeSingle(),
+          supabaseAdmin.from("app_data").select("data,version").eq("user_id", user.id).maybeSingle()
+            .overrideTypes<{ version: number; data?: string } | null, { merge: false }>(),
+        ]);
 
-        try {
-          const { getTermsStatusForUser } = await import("@/lib/terms.server");
-          const termsStatus = await getTermsStatusForUser(user.id);
-          if (!termsStatus.accepted) {
-            return json({ error: "terms_acceptance_required" }, 403);
-          }
-        } catch {
-          return json({ error: "terms_verification_unavailable" }, 503);
+        if ("error" in deviceCheck || !deviceCheck.allowed) {
+          return json({ error: "unauthorized" }, "error" in deviceCheck ? 503 : 403);
         }
+        if ("error" in termsCheck) return json({ error: "terms_verification_unavailable" }, 503);
+        if (!termsCheck.status.accepted) return json({ error: "terms_acceptance_required" }, 403);
 
         let body: unknown;
         try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
@@ -189,14 +184,9 @@ export const Route = createFileRoute("/api/plataforma/dados")({
           return json({ error: "invalid_state" }, 400);
         }
 
-        const { supabaseAdmin } = await getSupabaseAdmin();
-        const { data: profile, error: profileError } = await supabaseAdmin.from("profiles")
-          .select("approved,rejected").eq("id", user.id).maybeSingle();
+        const { data: profile, error: profileError } = profileResult;
         if (profileError || !profile?.approved || profile.rejected) return json({ error: "account_not_approved" }, 403);
-
-        const { data: previousRow, error: readError } = await supabaseAdmin.from("app_data")
-          .select(incomingEncoding === "gzip-base64" ? "version" : "data,version").eq("user_id", user.id).maybeSingle()
-          .overrideTypes<{ version: number; data?: string } | null, { merge: false }>();
+        const { data: previousRow, error: readError } = previousResult;
         if (readError) {
           console.error("[strategy] previous state read failed", readError.message);
           return json({ error: "read_failed" }, 500);
@@ -252,8 +242,15 @@ export const Route = createFileRoute("/api/plataforma/dados")({
           return json({ error: databaseTimedOut ? "database_timeout" : "save_failed" }, databaseTimedOut ? 503 : 500);
         }
 
+        let previousState: Record<string, unknown> | null = null;
         try {
-          const previousState = incomingEncoding === "gzip-base64" ? null : decodeStoredAppData(previousRow?.data ?? null);
+          const decodedPrevious = incomingEncoding === "gzip-base64" ? null : decodeStoredAppData(previousRow?.data ?? null);
+          previousState = decodedPrevious ? JSON.parse(decodedPrevious) as Record<string, unknown> : null;
+        } catch {
+          console.error("[activity] previous state could not be decoded for logging");
+        }
+
+        try {
           const changes = numericChanges(previousState, parsedState);
           for (let i = 0; i < changes.length; i += 100) {
             const { error } = await supabaseAdmin.from("activity_logs").insert(changes.slice(i, i + 100).map((details) => ({
@@ -267,8 +264,7 @@ export const Route = createFileRoute("/api/plataforma/dados")({
         }
 
         try {
-        const previousState = incomingEncoding === "gzip-base64" ? null : decodeStoredAppData(previousRow?.data ?? null);
-        const diff = incomingEncoding === "gzip-base64" ? null : compareStates(previousState, value);
+        const diff = incomingEncoding === "gzip-base64" || !previousState ? null : compareStates(previousState, value);
         if (diff && (diff.initialSave || diff.changes.length || diff.operationChanged)) {
           const { error: auditError } = await supabaseAdmin.from("audit_logs").insert({
             user_id: user.id,
