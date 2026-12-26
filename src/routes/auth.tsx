@@ -162,6 +162,58 @@ function AuthPage() {
     };
   }, [loginEmail, savedEmailHash]);
 
+  // Prepara o preenchimento de passkeys em segundo plano. O Chrome só mostra
+  // a credencial quando o usuário interage com o campo de identificação.
+  useEffect(() => {
+    if (mode !== "login" || !window.isSecureContext || !("PublicKeyCredential" in window)) return;
+
+    let active = true;
+    const controller = new AbortController();
+
+    void (async () => {
+      try {
+        const credentialApi = window.PublicKeyCredential as typeof PublicKeyCredential & {
+          isConditionalMediationAvailable?: () => Promise<boolean>;
+        };
+        if (!credentialApi.isConditionalMediationAvailable) return;
+        const available = await credentialApi.isConditionalMediationAvailable();
+        if (!available || !active) return;
+
+        const { data, error } = await supabase.auth.signInWithPasskey({
+          options: { mediation: "conditional", signal: controller.signal },
+        });
+        if (error || !data.user || !active) return;
+
+        const { data: prof } = await supabase.from("profiles").select("rejected").eq("id", data.user.id).maybeSingle();
+        if (!active) return;
+        if (prof?.rejected) {
+          await supabase.auth.signOut();
+          if (active) setError("Seu acesso foi bloqueado. Entre em contato com o administrador da conta master.");
+          return;
+        }
+
+        registrarAtividade("login.success", { metodo: "passkey" });
+        void registrarAuditoria({ category: "auth", action: "login.success", outcome: "success" });
+        try {
+          await Promise.race([
+            registrarDispositivoConfiavel(),
+            new Promise<void>((resolve) => setTimeout(resolve, 3000)),
+          ]);
+        } catch {
+          // O registro do aparelho não pode impedir o acesso.
+        }
+        if (active) navigate({ to: "/plataforma" });
+      } catch {
+        // A UI condicional é opcional; senha e botão manual continuam disponíveis.
+      }
+    })();
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [mode, navigate]);
+
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
@@ -377,7 +429,7 @@ function AuthPage() {
                 name="email"
                 label="E-mail"
                 type="email"
-                autoComplete="email"
+                autoComplete={mode === "login" ? "username webauthn" : "email"}
                 autoFocus
                 defaultValue={loginEmail}
                 onChange={(event) => setLoginEmail(event.currentTarget.value)}
