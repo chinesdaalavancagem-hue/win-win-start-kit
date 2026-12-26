@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { Undo2, FileText, Layers, Target, TrendingUp, ShieldCheck, Wallet, ChevronRight, Crosshair, Calculator, Check, ChartNoAxesCombined, Landmark, History, Menu, X, SlidersHorizontal, Gift, CircleDollarSign, ChartPie, Building2, LogOut, Sparkles, UserCheck, Send, ScrollText, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { registrarAuditoria } from "@/lib/auditoria-registro";
 import { applyOfficialParams, buildOfficialParams, isOfficialParams } from "@/lib/platform/official-params";
 import { applyPreset, capturePreset, isStrategyPreset, PRESET_LABELS, type PresetSlot } from "@/lib/platform/presets";
 import {
@@ -62,24 +61,6 @@ export function Platform({ onOpenCarteira, onPublishOfficial, onSignOut, mesasDi
   }, [mobileMenuOpen]);
   useEffect(() => { setSyncTarget(document.getElementById("wow-header-sync")); }, []);
   const dirty = useRef(false);
-
-  useEffect(() => {
-    const recordButtonClick = (event: MouseEvent) => {
-      if (!(event.target instanceof Element)) return;
-      const button = event.target.closest("button");
-      if (!button || button.disabled) return;
-      const label = (button.getAttribute("aria-label") || button.innerText || button.textContent || "button")
-        .replace(/\s+/g, " ").trim().slice(0, 100);
-      void registrarAuditoria({
-        category: "ui",
-        action: "ui.button_clicked",
-        outcome: "started",
-        details: { page: "platform", button: label },
-      });
-    };
-    document.addEventListener("click", recordButtonClick, true);
-    return () => document.removeEventListener("click", recordButtonClick, true);
-  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -704,15 +685,9 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
       {section === "operacoes" && (
         <div>
           {rows[curIdx] && <CockpitOverview
-            asset={asset} assetKey={assetKey} mesa={mesaAtiva} avaliacaoDias={avaliacaoDias}
-            currentIndex={curIdx} current={rows[curIdx]!} days={rows}
-            selectedIndex={Math.min(rows.length - 1, Math.max(0, state.matrizDiaSelecionado?.[assetKey] ?? curIdx))}
-            onSelectDay={(indice) => mutate(s => {
-              s.matrizDiaSelecionado ??= {};
-              s.matrizDiaSelecionado[assetKey] = indice;
-            })}
+            asset={asset}
+            assetKey={assetKey}
             canEdit={true}
-            onBrokerChange={corretora => mutate(s => { s.assets[assetKey].params.corretoraCfd = corretora; })}
             onSpreadChange={pontos => mutate(s => {
               const origem = assetKey === "saque2"
                 ? (s.assets.saque2.params.ativoReal === "nasdaq" ? "nasdaq" : "ouro")
@@ -724,15 +699,6 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
               if (calculado.erro) return calculado.erro;
               mutate(s => { s.assets[assetKey].params.lucroDesejado = alvo; s.assets[assetKey].days = calculado.dias; });
               return null;
-            }}
-            onApply={(indice, plano, repetirFinanciada) => mutate(s => {
-              const a = s.assets[assetKey];
-              aplicarParametrosDia(a, indice, plano, repetirFinanciada, diasAvaliacaoAtivo(a, assetKey));
-            })}
-            onSettle={(mode) => {
-              const button = document.querySelector<HTMLButtonElement>(`[data-wow-card="active"] [data-wow-settle-${mode}]`);
-              button?.scrollIntoView({ behavior: "smooth", block: "center" });
-              button?.click();
             }}
           />}
           {mesaAtiva === "vest" && <div className="mb-3 rounded-xl border border-cyan-900 bg-[#091827] p-3 text-xs leading-relaxed text-slate-300">
