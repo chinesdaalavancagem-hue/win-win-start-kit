@@ -200,13 +200,13 @@ export function migrarE8Markets(doc: BancasDoc): BancasDoc {
     }
     return { ...b, mesa: "e8" as MesaFuturos, state };
   });
-  const activeIdsMesa = { ...doc.activeIdsMesa, e8: doc.activeIdsMesa?.[antiga] ?? bancas.find(b => b.mesa === "e8")?.id ?? "" };
+  const activeIdsMesa: Partial<Record<MesaFuturos, string>> & Record<string, string | undefined> = { ...doc.activeIdsMesa, e8: doc.activeIdsMesa?.[antiga as MesaFuturos] ?? bancas.find(b => b.mesa === "e8")?.id ?? "" };
   delete activeIdsMesa[antiga];
   return {
     ...doc,
     bancas,
     mesasPersonalizadas: (doc.mesasPersonalizadas ?? []).filter(m => m.id !== antiga),
-    mesaAtiva: doc.mesaAtiva === antiga ? "e8" : doc.mesaAtiva,
+    mesaAtiva: doc.mesaAtiva === antiga ? "e8" : doc.mesaAtiva ?? "tradefive",
     activeIdsMesa,
   };
 }
