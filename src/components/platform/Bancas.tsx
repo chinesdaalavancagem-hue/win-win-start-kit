@@ -311,7 +311,7 @@ export function Bancas({ load, save, isAdmin, onPublishOfficial, onSignOut }: { 
                     prepararMesaPersonalizada(b.state, personalizada);
                     if (mesa === "e8") for (const key of ["nasdaq", "ouro", "saque2"] as const) {
                       const asset = b.state.assets[key]; asset.mesaFuturos = "e8";
-                      const avaliacaoPorMesa = asset.avaliacaoPorMesa ?? {}; if (avaliacaoPorMesa[personalizada.id] !== undefined) { asset.avaliacaoPorMesa = { ...avaliacaoPorMesa, e8: avaliacaoPorMesa[personalizada.id] }; delete asset.avaliacaoPorMesa[personalizada.id]; }
+                      const avaliacaoPorMesa = asset.avaliacaoPorMesa ?? {}; const diasAvaliacao = avaliacaoPorMesa[personalizada.id]; if (diasAvaliacao !== undefined) { asset.avaliacaoPorMesa = { ...avaliacaoPorMesa, e8: diasAvaliacao }; delete asset.avaliacaoPorMesa[personalizada.id]; }
                     }
                   }
                   else if (mesa !== "tradefive") selecionarMesaGold(b.state.assets.ouro, mesa);
