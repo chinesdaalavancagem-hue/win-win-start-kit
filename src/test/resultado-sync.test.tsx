@@ -5,12 +5,11 @@ import { defaultState, selecionarMesaGold } from "@/lib/platform/engine";
 
 vi.mock("@tanstack/react-router", async () => {
   const actual = await vi.importActual<typeof import("@tanstack/react-router")>("@tanstack/react-router");
+  const React = await vi.importActual<typeof import("react")>("react");
   return {
     ...actual,
     Link: ({ children, to, ...props }: any) =>
-      import("react").then(({ createElement }) =>
-        createElement("a", { href: typeof to === "string" ? to : "#", ...props }, children),
-      ),
+      React.createElement("a", { href: typeof to === "string" ? to : "#", ...props }, children),
   };
 });
 
