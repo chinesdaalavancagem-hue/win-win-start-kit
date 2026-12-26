@@ -175,10 +175,18 @@ function AuthPage() {
     void (async () => {
       try {
         const credentialApi = window.PublicKeyCredential as typeof PublicKeyCredential & {
+          getClientCapabilities?: () => Promise<Record<string, boolean>>;
           isConditionalMediationAvailable?: () => Promise<boolean>;
         };
-        if (!credentialApi.isConditionalMediationAvailable) return;
-        const available = await credentialApi.isConditionalMediationAvailable();
+        // API moderna recomendada pelo Chrome; mantém fallback para navegadores
+        // que ainda implementam apenas isConditionalMediationAvailable().
+        let available = false;
+        if (credentialApi.getClientCapabilities) {
+          const capabilities = await credentialApi.getClientCapabilities();
+          available = capabilities.conditionalGet === true;
+        } else if (credentialApi.isConditionalMediationAvailable) {
+          available = await credentialApi.isConditionalMediationAvailable();
+        }
         if (!available || !active) return;
 
         const { data, error } = await supabase.auth.signInWithPasskey({
@@ -433,7 +441,8 @@ function AuthPage() {
               <Field
                 name="email"
                 label="E-mail"
-                type="email"
+                type={mode === "login" ? "text" : "email"}
+                inputMode={mode === "login" ? "email" : undefined}
                 autoComplete={mode === "login" ? "username webauthn" : "email"}
                 autoFocus
                 defaultValue={loginEmail}
