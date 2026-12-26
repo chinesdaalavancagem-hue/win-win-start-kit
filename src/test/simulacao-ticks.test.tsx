@@ -29,7 +29,7 @@ it('calcula stop out de venda e margem do Nasdaq CFD',()=>{
  expect(r?.margem).toBe(80); expect(r?.precoStopOut).toBe(20730); expect(r?.precoAlvo).toBe(19900);
 });
 it('permite informar os dados CFD pela interface',()=>{
- render(<SimulacaoFuturos/>); fireEvent.click(screen.getByRole('button',{name:'Forex / CFD'}));
+ render(<SimulacaoFuturos spreadGold={0} spreadNasdaq={0}/>); fireEvent.click(screen.getByRole('button',{name:'Forex / CFD'}));
  fireEvent.change(screen.getByLabelText('Preço de entrada'),{target:{value:'4000'}});
  fireEvent.change(screen.getByLabelText('Preço do Take Profit'),{target:{value:'4010'}});
  fireEvent.change(screen.getByLabelText('Preço do Stop Loss'),{target:{value:'3980'}});
