@@ -13,7 +13,7 @@ it('mantém somente os micros MGC e MNQ nos futuros',()=>{
  expect(precosFuturos(3991.55,122,100,.1,true)).toBeNull();
 });
 it('exibe preços futuros e permite inverter o lado',()=>{
- render(<SimulacaoFuturos/>); fireEvent.change(screen.getByLabelText('Preço de entrada'),{target:{value:'3991,5'}});
+ render(<SimulacaoFuturos spreadGold={0} spreadNasdaq={0}/>); fireEvent.change(screen.getByLabelText('Preço de entrada'),{target:{value:'3991,5'}});
  fireEvent.change(screen.getByLabelText('Alvo em ticks'),{target:{value:'122'}});
  expect(screen.getByText('4.003,70')).toBeInTheDocument();
  fireEvent.change(screen.getByLabelText('Direção'),{target:{value:'venda'}});
@@ -39,7 +39,7 @@ it('permite informar os dados CFD pela interface',()=>{
 });
 it('edita ticks do alvo no card e abre simulação pelo menu',async()=>{
  const s=defaultState();s.activeTab='ouro';s.assets.ouro.days[0]!.mnq=4;
- render(<Platform leftMenuOpen load={async()=>JSON.stringify(s)} save={async()=>true} isAdmin officialAcceptedAt={null}/>);
+ render(<Platform load={async()=>JSON.stringify(s)} save={async()=>true} isAdmin officialAcceptedAt={null}/>);
  const ticks=await screen.findAllByLabelText('Alvo em ticks'); fireEvent.change(ticks[0]!,{target:{value:'122'}});
  expect(screen.getAllByLabelText('Meta bruta $')[0]).toHaveValue('488');
  fireEvent.click(screen.getByRole('button',{name:'Simulação',hidden:true}));
