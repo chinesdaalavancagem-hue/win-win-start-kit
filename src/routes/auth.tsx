@@ -275,7 +275,16 @@ function AuthPage() {
         } catch {
           // O registro do aparelho é opcional e não pode bloquear a navegação.
         }
-        setShowPasskeySetup(true);
+        // Só oferece cadastro quando o Supabase confirmar que a conta ainda
+        // não possui nenhuma passkey registrada.
+        try {
+          const { data: passkeys, error: passkeysError } = await supabase.auth.passkey.list();
+          setShowPasskeySetup(!passkeysError && (!passkeys || passkeys.length === 0));
+        } catch {
+          // Se não for possível consultar, não induzimos o usuário a cadastrar
+          // uma credencial duplicada; o login por senha continua normalmente.
+          setShowPasskeySetup(false);
+        }
       } else {
         const parsed = signupSchema.safeParse(f);
         if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
@@ -344,7 +353,8 @@ function AuthPage() {
     try {
       const { error } = await supabase.auth.registerPasskey();
       if (error) throw error;
-      setInfo("Biometria cadastrada neste dispositivo! No próximo acesso, use “Entrar com biometria”.");
+      setShowPasskeySetup(false);
+      setInfo("Biometria cadastrada neste dispositivo! No próximo acesso, a passkey poderá aparecer nas sugestões de preenchimento do campo de e-mail.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível cadastrar a biometria.");
     } finally {
