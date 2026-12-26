@@ -6,7 +6,7 @@ import {Platform} from '../components/platform/Platform';
 import {defaultState} from '../lib/platform/engine';
 vi.mock('@/integrations/supabase/client',()=>({supabase:{auth:{getSession:vi.fn(async()=>({data:{session:null}}))}}}));
 vi.mock('@/lib/auditoria-registro',()=>({registrarAuditoria:vi.fn(async()=>{})}));
-vi.mock('@tanstack/react-router',async()=>{const actual=await vi.importActual<typeof import('@tanstack/react-router')>('@tanstack/react-router');return {...actual,Link:({children,to,...props}:any)=>import('react').then(({createElement})=>createElement('a',{href:typeof to==='string'?to:'#',...props},children))};});
+vi.mock('@tanstack/react-router',async()=>{const actual=await vi.importActual<typeof import('@tanstack/react-router')>('@tanstack/react-router');const React=await vi.importActual<typeof import('react')>('react');return {...actual,Link:({children,to,...props}:any)=>React.createElement('a',{href:typeof to==='string'?to:'#',...props},children)};});
 it('mantém somente os micros MGC e MNQ nos futuros',()=>{
  expect(Object.keys(TICKS_FUTUROS)).toEqual(['MGC','MNQ']);
  expect(precosFuturos(3991.5,122,100,.1,true)).toEqual({alvo:4003.7,stop:3981.5});
