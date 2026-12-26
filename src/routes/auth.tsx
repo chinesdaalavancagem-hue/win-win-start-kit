@@ -227,6 +227,11 @@ function AuthPage() {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    // Cancela a busca condicional para não competir com a autenticação por senha.
+    if (mode === "login") {
+      conditionalPasskeyController.current?.abort();
+      conditionalPasskeyController.current = null;
+    }
     setError(null);
     setInfo(null);
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
@@ -266,24 +271,20 @@ function AuthPage() {
             // A saudação é opcional e nunca deve interferir no login nem no registro de atividade.
           }
         })();
-        // Aguarda no máximo 3 segundos; falhas no registro nunca impedem o login.
-        try {
-          await Promise.race([
-            registrarDispositivoConfiavel(),
-            new Promise<void>((resolve) => setTimeout(resolve, 3000)),
-          ]);
-        } catch {
-          // O registro do aparelho é opcional e não pode bloquear a navegação.
-        }
-        // Só oferece cadastro quando o Supabase confirmar que a conta ainda
-        // não possui nenhuma passkey registrada.
+        // Registro secundário em segundo plano: não atrasa o acesso.
+        void registrarDispositivoConfiavel().catch(() => undefined);
+
+        // Com passkey existente, entra diretamente. Se a consulta falhar,
+        // preserva o login por senha em vez de prender o usuário nesta tela.
         try {
           const { data: passkeys, error: passkeysError } = await supabase.auth.passkey.list();
-          setShowPasskeySetup(!passkeysError && (!passkeys || passkeys.length === 0));
+          if (passkeysError || (passkeys && passkeys.length > 0)) {
+            navigate({ to: "/plataforma" });
+            return;
+          }
+          setShowPasskeySetup(true);
         } catch {
-          // Se não for possível consultar, não induzimos o usuário a cadastrar
-          // uma credencial duplicada; o login por senha continua normalmente.
-          setShowPasskeySetup(false);
+          navigate({ to: "/plataforma" });
         }
       } else {
         const parsed = signupSchema.safeParse(f);
@@ -329,14 +330,8 @@ function AuthPage() {
       }
       registrarAtividade("login.success", { metodo: "passkey" });
       void registrarAuditoria({ category: "auth", action: "login.success", outcome: "success" });
-      try {
-        await Promise.race([
-          registrarDispositivoConfiavel(),
-          new Promise<void>((resolve) => setTimeout(resolve, 3000)),
-        ]);
-      } catch {
-        // O registro do aparelho não pode impedir o acesso.
-      }
+      // O registro do aparelho é secundário; não deve atrasar a entrada.
+      void registrarDispositivoConfiavel().catch(() => undefined);
       navigate({ to: "/plataforma" });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Não foi possível entrar com a biometria.";
