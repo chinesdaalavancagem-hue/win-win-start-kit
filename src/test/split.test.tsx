@@ -6,7 +6,7 @@ import {buildOfficialParams,isOfficialParams,applyOfficialParams} from '../lib/p
 import {Platform} from '../components/platform/Platform';
 vi.mock('@/integrations/supabase/client',()=>({supabase:{auth:{getSession:vi.fn(async()=>({data:{session:null}}))}}}));
 vi.mock('@/lib/auditoria-registro',()=>({registrarAuditoria:vi.fn(async()=>{})}));
-vi.mock('@tanstack/react-router',async()=>{const actual=await vi.importActual<typeof import('@tanstack/react-router')>('@tanstack/react-router');return {...actual,Link:({children,to,...props}:any)=>import('react').then(({createElement})=>createElement('a',{href:typeof to==='string'?to:'#',...props},children))};});
+vi.mock('@tanstack/react-router',async()=>{const actual=await vi.importActual<typeof import('@tanstack/react-router')>('@tanstack/react-router');const React=await vi.importActual<typeof import('react')>('react');return {...actual,Link:({children,to,...props}:any)=>React.createElement('a',{href:typeof to==='string'?to:'#',...props},children)};});
 it('aplica 70/80/90/95% ao lucro solicitado nos dois ciclos e preserva débito bruto',()=>{
  for(const pct of [70,80,90,95]){
   const s=defaultState();prepararMesaVest(s);s.assets.ouro.days[1]!.meta=1000;s.assets.saque2.days[0]!.meta=1000;
