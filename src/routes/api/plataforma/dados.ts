@@ -124,9 +124,8 @@ export const Route = createFileRoute("/api/plataforma/dados")({
             .overrideTypes<{ version: number; data?: string } | null, { merge: false }>(),
         ]);
 
-        if ("error" in deviceCheck || !deviceCheck.allowed) {
-          return json({ error: "unauthorized" }, "error" in deviceCheck ? 503 : 403);
-        }
+        if ("error" in deviceCheck) return json({ error: "device_unavailable" }, 503);
+        if (!deviceCheck.allowed) return json({ error: "unauthorized" }, 403);
         if ("error" in termsCheck) return json({ error: "terms_verification_unavailable" }, 503);
         if (!termsCheck.status.accepted) return json({ error: "terms_acceptance_required" }, 403);
 
@@ -264,7 +263,7 @@ export const Route = createFileRoute("/api/plataforma/dados")({
         }
 
         try {
-        const diff = incomingEncoding === "gzip-base64" || !previousState ? null : compareStates(previousState, value);
+        const diff = incomingEncoding === "gzip-base64" ? null : compareStates(previousState, value);
         if (diff && (diff.initialSave || diff.changes.length || diff.operationChanged)) {
           const { error: auditError } = await supabaseAdmin.from("audit_logs").insert({
             user_id: user.id,
