@@ -63,6 +63,7 @@ function AuthPage() {
   const [savedEmailHash, setSavedEmailHash] = useState("");
   const [loginEmail, setLoginEmail] = useState("");
   const passwordInputRef = useRef<HTMLInputElement>(null);
+  const conditionalPasskeyController = useRef<AbortController | null>(null);
   const [emailMatchesSavedUser, setEmailMatchesSavedUser] = useState(false);
   const [dayPeriod, setDayPeriod] = useState<DayPeriod>("morning");
 
@@ -169,6 +170,7 @@ function AuthPage() {
 
     let active = true;
     const controller = new AbortController();
+    conditionalPasskeyController.current = controller;
 
     void (async () => {
       try {
@@ -211,6 +213,7 @@ function AuthPage() {
     return () => {
       active = false;
       controller.abort();
+      if (conditionalPasskeyController.current === controller) conditionalPasskeyController.current = null;
     };
   }, [mode, navigate]);
 
@@ -290,6 +293,8 @@ function AuthPage() {
 
 
   async function onPasskeyLogin() {
+    conditionalPasskeyController.current?.abort();
+    conditionalPasskeyController.current = null;
     setError(null);
     setInfo(null);
     setLoading(true);
