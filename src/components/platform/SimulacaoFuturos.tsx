@@ -42,8 +42,9 @@ export function SimulacaoFuturos({ spreadGold, spreadNasdaq }: { spreadGold: num
   const resultadoCfd = useMemo(() => {
     const values = [numero(entradaCfd), numero(alvoCfd), numero(stopCfd), numero(lotesCfd), (ativoCfd === 'XAUUSD' ? spreadGold : spreadNasdaq), numero(saldoProprio), numero(bonus), numero(alavancagem), numero(stopoutPct)];
     const [price, target, loss, lots, spread, own, credit, leverage, stopout] = values;
-    if ([price, target, loss, lots, spread, own, credit, leverage, stopout].some(v => v === null || v === undefined)) return null;
-    return calcularCfd({ativo:ativoCfd,direcao:direcaoCfd,entrada:price!,lotes:lots!,alvo:target!,stop:loss!,spread:spread!,saldoProprio:own!,bonus:credit!,alavancagem:leverage!,stopoutPct:stopout!});
+    if (price == null || target == null || loss == null || lots == null || spread == null
+      || own == null || credit == null || leverage == null || stopout == null) return null;
+    return calcularCfd({ativo:ativoCfd,direcao:direcaoCfd,entrada:price,lotes:lots,alvo:target,stop:loss,spread,saldoProprio:own,bonus:credit,alavancagem:leverage,stopoutPct:stopout});
   }, [ativoCfd,direcaoCfd,entradaCfd,alvoCfd,stopCfd,lotesCfd,spreadGold,spreadNasdaq,saldoProprio,bonus,alavancagem,stopoutPct]);
 
   const dinheiro = (ticks: number | null) => ticks === null ? null : ticks * valorTick * (qtd ?? 0);
