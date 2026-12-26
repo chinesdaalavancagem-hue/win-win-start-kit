@@ -26,13 +26,16 @@ vi.mock("@/integrations/supabase/client.server", () => ({
       select: () => {
         const query = {
           eq: () => query,
-          maybeSingle: async () => ({
-            data: table === "profiles" ? { approved: true, rejected: false }
-              : table === "user_roles" ? { role: "admin" }
-              : table === "master_number_sync" ? syncConfig.data
-              : previous.data === null ? null : { data: previous.data, version: previous.version ?? 1 },
-            error: null,
-          }),
+          maybeSingle: () => {
+            const result = Promise.resolve({
+              data: table === "profiles" ? { approved: true, rejected: false }
+                : table === "user_roles" ? { role: "admin" }
+                : table === "master_number_sync" ? syncConfig.data
+                : previous.data === null ? null : { data: previous.data, version: previous.version ?? 1 },
+              error: null,
+            });
+            return Object.assign(result, { overrideTypes: () => result });
+          },
         };
         return query;
       },
