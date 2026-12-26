@@ -113,6 +113,11 @@ export const Route = createFileRoute("/api/plataforma/dados")({
       POST: async ({ request }) => {
         const user = await authenticatedUser(request);
         if (!user) return json({ error: "unauthorized" }, 401);
+        let body: unknown;
+        let bodyParseFailed = false;
+        try { body = await request.json(); } catch { bodyParseFailed = true; }
+        const incomingEncoding = body && typeof body === "object" ? (body as Record<string, unknown>).encoding : undefined;
+
         const { supabaseAdmin } = await getSupabaseAdmin();
         const [deviceCheck, termsCheck, profileResult, previousResult] = await Promise.all([
           deviceAllowed(request, user.id).then(allowed => ({ allowed })).catch(() => ({ error: true })),
@@ -120,7 +125,7 @@ export const Route = createFileRoute("/api/plataforma/dados")({
             .then(({ getTermsStatusForUser }) => getTermsStatusForUser(user.id))
             .then(status => ({ status })).catch(() => ({ error: true })),
           supabaseAdmin.from("profiles").select("approved,rejected").eq("id", user.id).maybeSingle(),
-          supabaseAdmin.from("app_data").select("data,version").eq("user_id", user.id).maybeSingle()
+          supabaseAdmin.from("app_data").select(incomingEncoding === "gzip-base64" ? "version" : "data,version").eq("user_id", user.id).maybeSingle()
             .overrideTypes<{ version: number; data?: string } | null, { merge: false }>(),
         ]);
 
@@ -129,13 +134,11 @@ export const Route = createFileRoute("/api/plataforma/dados")({
         if ("error" in termsCheck) return json({ error: "terms_verification_unavailable" }, 503);
         if (!termsCheck.status.accepted) return json({ error: "terms_acceptance_required" }, 403);
 
-        let body: unknown;
-        try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+        if (bodyParseFailed) return json({ error: "invalid_json" }, 400);
         if (!body || typeof body !== "object" || typeof (body as Record<string, unknown>).data !== "string" || !Object.prototype.hasOwnProperty.call(body, "expectedVersion") || !((body as Record<string, unknown>).expectedVersion === null || (Number.isSafeInteger((body as Record<string, unknown>).expectedVersion) && Number((body as Record<string, unknown>).expectedVersion) >= 1))) {
           return json({ error: "invalid_body" }, 400);
         }
         let value = (body as { data: string }).data;
-        const incomingEncoding = (body as { encoding?: unknown }).encoding;
         let storedValue = value;
         if (incomingEncoding !== undefined) {
           if ((body as { encoding?: unknown }).encoding !== "gzip-base64" || value.length > 20_000_000 || !/^[A-Za-z0-9+/]*={0,2}$/.test(value)) {
