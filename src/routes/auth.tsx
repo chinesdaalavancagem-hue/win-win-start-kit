@@ -58,6 +58,7 @@ function AuthPage() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [showPasskeySetup, setShowPasskeySetup] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [savedEmailHash, setSavedEmailHash] = useState("");
   const [loginEmail, setLoginEmail] = useState("");
@@ -211,7 +212,7 @@ function AuthPage() {
         } catch {
           // O registro do aparelho é opcional e não pode bloquear a navegação.
         }
-        navigate({ to: "/plataforma" });
+        setShowPasskeySetup(true);
       } else {
         const parsed = signupSchema.safeParse(f);
         if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
@@ -230,6 +231,57 @@ function AuthPage() {
       }
     } catch (err) {
       setError((err as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+
+  async function onPasskeyLogin() {
+    setError(null);
+    setInfo(null);
+    setLoading(true);
+    try {
+      if (!window.isSecureContext || !("PublicKeyCredential" in window)) {
+        throw new Error("Este navegador não oferece suporte à biometria/passkeys. Abra a plataforma pelo Chrome atualizado e em HTTPS.");
+      }
+      const { data, error } = await supabase.auth.signInWithPasskey();
+      if (error) throw error;
+      if (!data.user) throw new Error("Não foi possível identificar sua conta.");
+      const { data: prof } = await supabase.from("profiles").select("rejected").eq("id", data.user.id).maybeSingle();
+      if (prof?.rejected) {
+        await supabase.auth.signOut();
+        throw new Error("Seu acesso foi bloqueado. Entre em contato com o administrador da conta master.");
+      }
+      registrarAtividade("login.success", { metodo: "passkey" });
+      void registrarAuditoria({ category: "auth", action: "login.success", outcome: "success" });
+      try {
+        await Promise.race([
+          registrarDispositivoConfiavel(),
+          new Promise<void>((resolve) => setTimeout(resolve, 3000)),
+        ]);
+      } catch {
+        // O registro do aparelho não pode impedir o acesso.
+      }
+      navigate({ to: "/plataforma" });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Não foi possível entrar com a biometria.";
+      setError(/cancel|abort/i.test(message) ? "A autenticação biométrica foi cancelada." : message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function onRegisterPasskey() {
+    setError(null);
+    setInfo(null);
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.registerPasskey();
+      if (error) throw error;
+      setInfo("Biometria cadastrada neste dispositivo! No próximo acesso, use “Entrar com biometria”.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível cadastrar a biometria.");
     } finally {
       setLoading(false);
     }
@@ -342,9 +394,27 @@ function AuthPage() {
               <Button type="submit" className="h-12 w-full rounded-xl border border-cyan-200/20 bg-gradient-to-r from-cyan-500 to-sky-500 font-semibold text-slate-950 shadow-lg shadow-cyan-950/30 transition hover:brightness-110" disabled={loading}>
                 {loading ? "Aguarde..." : mode === "login" ? "Entrar na plataforma" : "Solicitar cadastro"}
               </Button>
+              {mode === "login" && (
+                <Button type="button" variant="outline" className="h-12 w-full rounded-xl border border-cyan-300/30 bg-cyan-300/[0.06] font-semibold text-cyan-100 hover:bg-cyan-300/[0.12]" onClick={onPasskeyLogin} disabled={loading}>
+                  <span className="mr-2" aria-hidden="true">◉</span>
+                  {loading ? "Aguarde..." : "Entrar com biometria"}
+                </Button>
+              )}
               {mode === "signup" && <p className="text-xs leading-relaxed text-slate-400">Por segurança, a plataforma registra uma credencial de navegador e informações técnicas mínimas do dispositivo. Cada cadastro permite um computador e um celular autorizados; trocas exigem aprovação do administrador.</p>}
             </form>
 
+            {mode === "login" && showPasskeySetup && (
+              <section className="mt-5 space-y-3 rounded-xl border border-cyan-300/20 bg-cyan-300/[0.06] p-4" aria-live="polite">
+                <p className="text-sm font-semibold text-white">Ative o acesso por biometria neste aparelho</p>
+                <p className="text-xs leading-5 text-slate-300">Cadastre uma passkey agora. O Android poderá confirmar sua identidade com impressão digital, reconhecimento facial ou bloqueio de tela.</p>
+                <Button type="button" className="w-full" onClick={onRegisterPasskey} disabled={loading}>
+                  {loading ? "Aguarde..." : "Cadastrar biometria neste dispositivo"}
+                </Button>
+                <Button type="button" variant="ghost" className="w-full text-slate-300" onClick={() => navigate({ to: "/plataforma" })} disabled={loading}>
+                  Continuar para a plataforma
+                </Button>
+              </section>
+            )}
             {mode === "login" && (
               <button
                 type="button"
