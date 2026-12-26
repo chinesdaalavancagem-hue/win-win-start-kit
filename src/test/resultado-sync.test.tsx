@@ -3,6 +3,17 @@ import { expect, it, vi } from "vitest";
 import { Platform } from "@/components/platform/Platform";
 import { defaultState, selecionarMesaGold } from "@/lib/platform/engine";
 
+vi.mock("@tanstack/react-router", async () => {
+  const actual = await vi.importActual<typeof import("@tanstack/react-router")>("@tanstack/react-router");
+  return {
+    ...actual,
+    Link: ({ children, to, ...props }: any) =>
+      import("react").then(({ createElement }) =>
+        createElement("a", { href: typeof to === "string" ? to : "#", ...props }, children),
+      ),
+  };
+});
+
 it("confirma resultado com vírgula e reenvia a edição após falha", async () => {
   const header = document.createElement("span");
   header.id = "wow-header-sync";
