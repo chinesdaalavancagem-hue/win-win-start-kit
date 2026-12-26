@@ -6,6 +6,7 @@ import {Platform} from '../components/platform/Platform';
 import {defaultState} from '../lib/platform/engine';
 vi.mock('@/integrations/supabase/client',()=>({supabase:{auth:{getSession:vi.fn(async()=>({data:{session:null}}))}}}));
 vi.mock('@/lib/auditoria-registro',()=>({registrarAuditoria:vi.fn(async()=>{})}));
+vi.mock('@tanstack/react-router',async()=>{const actual=await vi.importActual<typeof import('@tanstack/react-router')>('@tanstack/react-router');return {...actual,Link:({children,to,...props}:any)=>import('react').then(({createElement})=>createElement('a',{href:typeof to==='string'?to:'#',...props},children))};});
 it('mantém somente os micros MGC e MNQ nos futuros',()=>{
  expect(Object.keys(TICKS_FUTUROS)).toEqual(['MGC','MNQ']);
  expect(precosFuturos(3991.5,122,100,.1,true)).toEqual({alvo:4003.7,stop:3981.5});
@@ -20,12 +21,12 @@ it('exibe preços futuros e permite inverter o lado',()=>{
  expect(screen.getByText('3.979,30')).toBeInTheDocument();
 });
 it('inclui saldo próprio e bônus no Stop Out do CFD',()=>{
- const r=calcularCfd({ativo:'XAUUSD',direcao:'compra',entrada:4000,lotes:0.1,alvo:4010,stop:3980,saldoProprio:100,bonus:200,alavancagem:500,stopoutPct:50});
+ const r=calcularCfd({ativo:'XAUUSD',direcao:'compra',entrada:4000,lotes:0.1,alvo:4010,stop:3980,spread:0,saldoProprio:100,bonus:200,alavancagem:500,stopoutPct:50});
  expect(r?.capitalOperacional).toBe(300); expect(r?.margem).toBe(80); expect(r?.precoStopOut).toBe(3974);
  expect(r?.ganhoAlvo).toBe(100); expect(r?.perdaStop).toBe(200);
 });
 it('calcula stop out de venda e margem do Nasdaq CFD',()=>{
- const r=calcularCfd({ativo:'NASDAQ',direcao:'venda',entrada:20000,lotes:2,alvo:19900,stop:20050,saldoProprio:1000,bonus:500,alavancagem:500,stopoutPct:50});
+ const r=calcularCfd({ativo:'NASDAQ',direcao:'venda',entrada:20000,lotes:2,alvo:19900,stop:20050,spread:0,saldoProprio:1000,bonus:500,alavancagem:500,stopoutPct:50});
  expect(r?.margem).toBe(80); expect(r?.precoStopOut).toBe(20730); expect(r?.precoAlvo).toBe(19900);
 });
 it('permite informar os dados CFD pela interface',()=>{
