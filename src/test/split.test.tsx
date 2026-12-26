@@ -33,7 +33,7 @@ it('publica split, preserva configuração ao importar arquivo antigo e mantém 
 it('campo editável recalcula e salva o percentual em todos os ativos da conta',async()=>{
  const s=defaultState();prepararMesaVest(s);s.assets.ouro.days[1]!.meta=1000;
  const save=vi.fn(async(_raw:string)=>true);
- render(<Platform leftMenuOpen load={async()=>JSON.stringify(s)} save={save} isAdmin officialAcceptedAt={null} mesaAtiva="vest"/>);
+ render(<Platform load={async()=>JSON.stringify(s)} save={save} isAdmin officialAcceptedAt={null} mesaAtiva="vest"/>);
  fireEvent.click(await screen.findByRole('button',{name:'Meta geral',hidden:true}));
  const input=screen.getByLabelText(/Split do trader/);fireEvent.change(input,{target:{value:'95'}});fireEvent.blur(input);
  expect(screen.getByText('Recebe · split 95%')).toBeInTheDocument();
