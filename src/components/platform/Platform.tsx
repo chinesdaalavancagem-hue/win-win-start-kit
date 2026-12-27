@@ -858,7 +858,7 @@ function DayCard({ row, asset, assetKey, bancaId, contaMesa, mesa, nomeMesa, con
             <div className={cn("mt-2 grid gap-2", concluido ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2")}>
               {!concluido && <div className="min-w-0 rounded-xl border border-blue-600/80 bg-gradient-to-r from-blue-950/70 to-[#071a31] px-3 py-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-1 text-[11px] font-semibold leading-snug text-cyan-300 sm:text-sm"><Wallet className="h-3.5 w-3.5 shrink-0" /><span className="min-w-0">{futuro ? "Aporte estimado para este dia" : "Aporte Recomendado Hoje"}</span></span>
+                  <span className="flex min-w-0 items-center gap-1 text-[11px] font-semibold leading-snug text-cyan-300 sm:text-sm"><Wallet className="h-3.5 w-3.5 shrink-0" /><span className="min-w-0">{futuro ? "Aporte estimado para este dia" : "Aporte para Hoje"}</span></span>
                   <span className="shrink-0 whitespace-nowrap font-mono text-sm font-bold text-sky-400 sm:text-xl">${fmt(cx.deposito)}</span>
                 </div>
               </div>}
