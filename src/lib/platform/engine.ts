@@ -846,6 +846,39 @@ export function podeDesfazerUltimaOperacao(s: State): boolean {
   }
 }
 
+/**
+ * Quando ainda não há depósito próprio registrado, estima a divisão da perda
+ * usando o aporte recomendado do dia. É apenas um registro contábil: não
+ * credita saldo nem bônus fictícios no Forex.
+ */
+function estimarCustoProprioSemDeposito(s: State, key: AssetKey, indice: number, custo: number) {
+  const a = s.assets[key];
+  const saldoReal = Math.max(0, s.forexSaldoReal ?? ASSETS.reduce(
+    (total, k) => total + Math.max(0, s.assets[k].bonus.deposito || 0), 0,
+  ));
+  if (saldoReal > 0 || !(custo > 0)) return null;
+
+  const dia = a.days[indice];
+  if (!dia) return null;
+  const margem = Math.max(0, a.params.marginPerLot || 0) * Math.max(0, dia.lotes || 0);
+  const stopout = Math.max(0, a.params.stopoutPct ?? 30) / 100;
+  const necessario = Math.max(margem, margem * stopout + custo);
+  const bonusAtual = ASSETS.reduce(
+    (total, k) => total + Math.max(0, s.assets[k].bonus.bonusAtual || 0), 0,
+  );
+  const falta = Math.max(0, necessario - saldoReal - bonusAtual);
+  const pct = percentualBonus(a.bonus);
+  const capRestante = Math.max(0, (a.bonus.bonusCap || 0) - (a.bonus.bonusGanhoTotal || 0));
+  const aporteRecomendado = aporteMinimoComBonus(falta, pct, capRestante);
+  const bonusNovo = Math.min(aporteRecomendado * pct / 100, capRestante);
+
+  // Aporte próprio virtual é considerado antes do bônus, como ocorreria após
+  // o depósito recomendado; o valor nunca ultrapassa a perda efetiva do CFD.
+  const proprio = Math.min(custo, saldoReal + aporteRecomendado);
+  const bonus = Math.min(Math.max(0, custo - proprio), bonusAtual + bonusNovo);
+  return { custoProprio: proprio, custoBonus: bonus };
+}
+
 function debitarCustoDoBonus(s: State, key: AssetKey, custo: number) {
   if (!(custo > 0)) return { proporcaoPropria: 1, custoProprio: 0, custoBonus: 0 };
   const saldoReal = Math.max(0, s.forexSaldoReal ?? 0);
@@ -900,7 +933,11 @@ export function handleProfit(s: State, key: AssetKey, realCfd?: number) {
   const deb = debitarCustoDoBonus(s, key, custoCfdAbsoluto);
   // custoSePassar é negativo quando há perda; aplicar o próprio delta evita creditar o saldo por engano.
   atualizarSaldoReal(s, calc.custoSePassar);
-  const custoProprioDia = taxaCobrada + deb.custoProprio;
+  const estimativaSemDeposito = estimarCustoProprioSemDeposito(s, key, idx, custoCfdAbsoluto);
+  const custoProprioCfd = estimativaSemDeposito?.custoProprio ?? deb.custoProprio;
+  const custoBonusCfd = estimativaSemDeposito?.custoBonus ?? deb.custoBonus;
+  const proporcaoPropria = custoCfdAbsoluto > 0 ? custoProprioCfd / custoCfdAbsoluto : 1;
+  const custoProprioDia = taxaCobrada + custoProprioCfd;
   const custoProprioAcumulado = prev.prevCustoProprioAcumulado + custoProprioDia;
   const resultadoReal = isLast ? saque - custoProprioAcumulado : null;
   let tipo: "profit" | "aprovada";
@@ -934,7 +971,7 @@ export function handleProfit(s: State, key: AssetKey, realCfd?: number) {
     forexProprio: continuacao.segundo.proprioRecuperavel, forexBonus: continuacao.segundo.bonusRestante,
     bonusUtilizado: continuacao.bonusUtilizado + continuacao.segundo.bonusTotal, bonusCap: continuacao.segundo.bonusCap,
   } satisfies ContinuacaoSaque : undefined;
-  pushLog(s, { ...(continuacao ? {origemSaque: continuacao.origemKey, resultadoMesa} : {}), ...(registroSaque ? {continuacaoSaque: registroSaque} : {}), asset: key, day: idx + 1, tipo, delta, saldoApos: s.cfdBalance, custoDia: calc.custoSePassar, custoCiclo: cicloCusto, taxaCobrada, saque, proporcaoPropria: deb.proporcaoPropria, custoProprioDia, custoBonusDia: deb.custoBonus, custoProprioCiclo: isLast ? custoProprioAcumulado : null, resultadoReal, cfdTeorico: teorico, cfdReal: calc.custoSePassar, spread: Math.abs(teorico) - Math.abs(calc.custoSePassar), ...prev });
+  pushLog(s, { ...(continuacao ? {origemSaque: continuacao.origemKey, resultadoMesa} : {}), ...(registroSaque ? {continuacaoSaque: registroSaque} : {}), asset: key, day: idx + 1, tipo, delta, saldoApos: s.cfdBalance, custoDia: calc.custoSePassar, custoCiclo: cicloCusto, taxaCobrada, saque, proporcaoPropria, custoProprioDia, custoBonusDia: custoBonusCfd, custoProprioCiclo: isLast ? custoProprioAcumulado : null, resultadoReal, cfdTeorico: teorico, cfdReal: calc.custoSePassar, spread: Math.abs(teorico) - Math.abs(calc.custoSePassar), ...prev });
 
   // Ao avançar por Profit, recalcula automaticamente os lotes dos dias restantes.
   // A nova dívida inclui a taxa inicial e a perda CFD integral já realizada,
