@@ -592,7 +592,7 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
                  {<NumField label={mesaAtiva === "vest" ? "USDC/ponto por unidade Vest" : "$/ponto do contrato futuro"} value={asset.params.mnq} readOnly={mesaAtiva === "vest"} onChange={setP("mnq")} />}
                </div>
               <div className="rounded-xl border border-[#183b43] bg-[#091a20] p-3"><NumField subtle label="Broker CFD $/ponto/lote" value={asset.params.hfm} onChange={setP("hfm")} /></div>
-              <div className="rounded-xl border border-cyan-950 bg-[#091522] p-3"><NumField label="Saldo broker CFD ($)" value={saldo} readOnly helper={`Saldo financeiro conciliado, incluindo resultados reais e bônus disponível`} /></div>
+
             </div>
           </section>
 
@@ -608,7 +608,7 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
               
               <div className="rounded-xl border border-[#18324e] bg-[#091827] p-3"><NumField label="Lucro líquido desejado ($, sem a taxa)" value={asset.params.lucroDesejado} onChange={setP("lucroDesejado")} /></div>
               
-              {assetKey === "saque2" && <div className="rounded-xl border border-[#183b43] bg-[#091a20] p-3"><NumField label="Saque 2 líquido projetado ($)" value={continuidade?.segundo.saque ?? 0} readOnly helper={mesaAtiva === "vest" ? `Lucro disponível do ciclo × ${fmt(split)}%. Piso estático preservado após o saque.` : `Valor automático da projeção do ciclo atual: considera o saldo retido na mesa, as novas metas, 50%, split de ${fmt(split)}% e o teto da Lucid, quando aplicável.`} /></div>}
+
             </div>
           </section>
 
