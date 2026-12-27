@@ -514,7 +514,6 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
   const lucroFunded = payoutProjetado.lucro;
   const displayedCum = cum;
   // A antiga folga percentual foi descontinuada; reserva apenas a margem/stop-out do dia.
-  const folga = 0;
   const reservaComFolga = reservaMinima;
   const proprioAtual = Math.max(0, asset.bonus.deposito || 0);
   const bonusAtual = Math.max(0, asset.bonus.bonusAtual || 0);
@@ -624,7 +623,7 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
       {section === "meta" && (
         <section aria-label="Meta geral — projeção de lucro da financiada">
           <div className="mb-3 rounded-xl border border-[#18324e] bg-[#091827] p-3"><NumField label="Split do trader (%)" value={split} commitOnBlur onChange={v => mutate(s => definirSplit(s, v))} helper="Percentual que você recebe do lucro solicitado. Ex.: 70, 80, 90 ou 95. Aceita de 0 a 100. Vale para esta conta e acompanha o Saque 2; os saques já registrados permanecem iguais. Use o percentual contratado na mesa." /></div>
-{mesaAtiva === "vest" ? <p className="rounded-xl border border-[#18324e] bg-[#091827] p-3 text-xs text-cyan-100">Taxa taker GC-PERP estimada automaticamente: 0,0025% da exposição em US$ por execução (entrada e saída); maker 0%. Funding e slippage não incluídos. Resultados líquidos informados não são descontados novamente.</p> : <div className="rounded-xl border border-[#18324e] bg-[#091827] p-3"><NumField label="Taxa por contrato · entrada + saída ($)" value={asset.params.comissaoPorContrato ?? 0} onChange={v => setP("comissaoPorContrato")(Math.max(0, v))} /></div>}
+{mesaAtiva === "vest" ? <p className="rounded-xl border border-[#18324e] bg-[#091827] p-3 text-xs text-cyan-100">Taxa taker GC-PERP estimada automaticamente: 0,0025% da exposição em US$ por execução (entrada e saída); maker 0%. Funding e slippage não incluídos. Resultados líquidos informados não são descontados novamente.</p> : null}
           <div className="mb-3 rounded-2xl border border-cyan-900/70 bg-gradient-to-r from-[#0a1929] to-[#07121e] px-3 py-3 shadow-lg sm:px-4">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <p className="flex items-center gap-2 text-xs font-semibold text-blue-100/75"><Target className="size-4 text-cyan-400" />{continuidade ? `Meta geral · Ciclo ${continuidade.numeroCiclo}` : mesaAtiva === "vest" ? "Meta da financiada · Vest" : "Meta Funded · D1–D5"}</p>
@@ -653,7 +652,7 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
 
       {section === "aporte" && <AportePanel asset={asset} assetKey={assetKey} calcs={calcs} pct={bonusPct} setPct={setBonusPct} />}
       {section === "caixa" && <CaixaPanel asset={asset} state={state} bancasGlobais={bancasGlobais} bancaAtivaId={bancaAtivaId} assetKey={assetKey} bonusPct={bonusPct} setBonusPct={setBonusPct} /> }
-      {section === "bonus" && <BonusPanel state={state} assetKey={assetKey} bonusControle={bonusControle} reserva={reservaComFolga} folga={folga} mutate={mutate} />}
+      {section === "bonus" && <BonusPanel state={state} assetKey={assetKey} bonusControle={bonusControle} reserva={reservaComFolga} mutate={mutate} />}
 
       {section === "operacoes" && (
         <div>
@@ -974,7 +973,7 @@ function DayCard({ row, asset, assetKey, bancaId, contaMesa, mesa, nomeMesa, con
   );
 }
 
-function BonusPanel({ state, assetKey, bonusControle, reserva, folga, mutate }: { state: State; assetKey: AssetKey; bonusControle: Asset["bonus"]; reserva: number; folga: number; mutate: (fn: (s: State) => void) => void }) {
+function BonusPanel({ state, assetKey, bonusControle, reserva, mutate }: { state: State; assetKey: AssetKey; bonusControle: Asset["bonus"]; reserva: number; mutate: (fn: (s: State) => void) => void }) {
   const b = state.assets[assetKey].bonus;
   const [dep, setDep] = useState("");
   const [saq, setSaq] = useState("");
@@ -1007,7 +1006,7 @@ function BonusPanel({ state, assetKey, bonusControle, reserva, folga, mutate }: 
     if (saldoReal <= 0 && bonusForex > 0) linhas.push("🔴 o saldo real global chegou a zero: as próximas perdas podem consumir o bônus disponível.");
     else if (saldoReal > 0 && bonusForex > 0) linhas.push(<>saldo real global disponível antes de consumir o bônus: <strong>${fmt(saldoReal)}</strong> (inclui resultados operacionais, não apenas depósitos).</>);
     if (reserva > 0) {
-      linhas.push(<>reserva mínima pros dias que faltam (margem + buffer + {fmt(folga)}% de folga): <strong>${fmt(reserva)}</strong></>);
+      linhas.push(<>reserva mínima pros dias que faltam (margem + stop-out): <strong>${fmt(reserva)}</strong></>);
       const saqueSeguro = saldoReal > 0
         ? Math.min(saldoReal, Math.max(0, total - reserva) / (1 + bonusForex / saldoReal))
         : 0;
