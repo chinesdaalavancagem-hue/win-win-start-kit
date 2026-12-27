@@ -513,8 +513,9 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
   const payoutProjetado = continuidade ? {lucro: continuidade.baseSaque2, bruto: continuidade.saque2Bruto, liquido: continuidade.saque2Liquido} : projetarPrimeiroPayout(asset, assetKey);
   const lucroFunded = payoutProjetado.lucro;
   const displayedCum = cum;
-  const folga = asset.params.folgaExtraPct ?? 20;
-  const reservaComFolga = reservaMinima > 0 ? reservaMinima * (1 + folga / 100) : 0;
+  // A antiga folga percentual foi descontinuada; reserva apenas a margem/stop-out do dia.
+  const folga = 0;
+  const reservaComFolga = reservaMinima;
   const proprioAtual = Math.max(0, asset.bonus.deposito || 0);
   const bonusAtual = Math.max(0, asset.bonus.bonusAtual || 0);
   // AplicarSaque reduz o bônus na mesma proporção do depósito próprio sacado.
@@ -549,19 +550,9 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
                 <p className="mt-1 max-w-2xl text-sm leading-relaxed text-blue-100/65">Ajuste os valores usados nos cálculos de contratos, CFD, margem e aprovação. As alterações são salvas automaticamente.</p>
               </div>
             </div>
-            <div className="relative mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              <div className="rounded-xl border border-cyan-950 bg-[#061322]/80 p-3">
-                <p className="text-[10px] uppercase tracking-wider text-blue-100/55">Ativo</p>
-                <p className="mt-1 font-semibold text-slate-100">${ASSET_NAME[assetKey]}</p>
-              </div>
-              <div className="rounded-xl border border-cyan-950 bg-[#061322]/80 p-3">
-                <p className="text-[10px] uppercase tracking-wider text-blue-100/55">Saldo CFD atual</p>
-                <p className="mt-1 font-mono font-bold text-cyan-300">${fmt(saldo)}</p>
-              </div>
-              <div className="col-span-2 rounded-xl border border-cyan-950 bg-[#061322]/80 p-3 sm:col-span-1">
-                <p className="text-[10px] uppercase tracking-wider text-blue-100/55">Limite geral EOD</p>
-                <p className="mt-1 font-mono font-bold text-amber-300">${fmt(asset.params.mll)}</p>
-              </div>
+            <div className="relative mt-5 rounded-xl border border-cyan-950 bg-[#061322]/80 p-3">
+              <p className="text-[10px] uppercase tracking-wider text-blue-100/55">Ativo</p>
+              <p className="mt-1 font-semibold text-slate-100">{ASSET_NAME[assetKey]}</p>
             </div>
           </section>
 
@@ -616,30 +607,12 @@ function AssetView({ state, mesasDisponiveis, bancasGlobais, bancaAtivaId, conta
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               
               <div className="rounded-xl border border-[#18324e] bg-[#091827] p-3"><NumField label="Lucro líquido desejado ($, sem a taxa)" value={asset.params.lucroDesejado} onChange={setP("lucroDesejado")} /></div>
-              <div className="rounded-xl border border-[#183b43] bg-[#091a20] p-3"><NumField label="Margem exigida por 1 lote ($)" value={asset.params.marginPerLot} onChange={setP("marginPerLot")} helper="Referência para estimar o aporte. Atualize com a margem de 1 lote exibida no MT5; pode variar com cotação e condições da corretora." /></div>
               
               {assetKey === "saque2" && <div className="rounded-xl border border-[#183b43] bg-[#091a20] p-3"><NumField label="Saque 2 líquido projetado ($)" value={continuidade?.segundo.saque ?? 0} readOnly helper={mesaAtiva === "vest" ? `Lucro disponível do ciclo × ${fmt(split)}%. Piso estático preservado após o saque.` : `Valor automático da projeção do ciclo atual: considera o saldo retido na mesa, as novas metas, 50%, split de ${fmt(split)}% e o teto da Lucid, quando aplicável.`} /></div>}
-              {assetKey !== "saque2" && <div className="rounded-xl border border-[#183b43] bg-[#091a20] p-3"><NumField label="1º payout líquido projetado ($)" value={payoutProjetado.liquido} readOnly helper={mesaAtiva === "vest" ? `Lucro disponível ${fmt(payoutProjetado.lucro)} × ${fmt(split)}%. Débito na mesa: ${fmt(payoutProjetado.bruto)}.` : mesaAtiva === "lucid" ? `Meta geral ${fmt(payoutProjetado.lucro)} × 50% (teto de US$ 2.000 brutos) × ${fmt(split)}%. Débito projetado na mesa: ${fmt(payoutProjetado.bruto)}.` : `Meta geral ${fmt(payoutProjetado.lucro)} × 50% × ${fmt(split)}%. Débito projetado na mesa: ${fmt(payoutProjetado.bruto)}.`} /></div>}
-              <div className="rounded-xl border border-[#18324e] bg-[#091827] p-3"><NumField label="Folga extra de segurança p/ saque (%)" value={asset.params.folgaExtraPct} onChange={setP("folgaExtraPct")} /></div>
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-2xl border border-amber-500/25 bg-[#0b1520]">
-            <div className="border-b border-amber-500/15 bg-gradient-to-r from-amber-500/10 to-transparent p-4 sm:p-5">
-              <div className="flex items-start gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-amber-400/20 bg-amber-400/10 text-amber-300"><ShieldCheck className="size-4" /></span>
-                <div>
-                  <h3 className="font-bold text-slate-100">{"Limite de perda da mesa · EOD"}</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-blue-100/60">{"Este valor serve de base para as projeções. Ajuste o limite de um dia diretamente no card de operações."}</p>
-                </div>
-              </div>
-              <div className="mt-4 max-w-sm rounded-xl border border-amber-400/20 bg-[#080f18] p-3">
-                {<NumField label="Limite geral EOD da mesa (reprovação $)" value={asset.params.mll} onChange={setP("mll")} helper="Limite móvel calculado no fechamento do dia — não é limite diário." />}
-              </div>
-            </div>
-          </section>
-
-{mesaAtiva === "vest" ? <p className="rounded-xl border border-[#18324e] bg-[#091827] p-3 text-xs text-cyan-100">Taxa taker GC-PERP estimada automaticamente: 0,0025% da exposição em US$ por execução (entrada e saída); maker 0%. Funding e slippage não incluídos. Resultados líquidos informados não são descontados novamente.</p> : <div className="rounded-xl border border-[#18324e] bg-[#091827] p-3"><NumField label="Taxa por contrato · entrada + saída ($)" value={asset.params.comissaoPorContrato ?? 0} onChange={v => setP("comissaoPorContrato")(Math.max(0, v))} /></div>}
+{mesaAtiva === "vest" ? <p className="rounded-xl border border-[#18324e] bg-[#091827] p-3 text-xs text-cyan-100">Taxa taker GC-PERP estimada automaticamente: 0,0025% da exposição em US$ por execução (entrada e saída); maker 0%. Funding e slippage não incluídos. Resultados líquidos informados não são descontados novamente.</p> : null}
           <div className="flex items-start gap-2 rounded-xl border border-cyan-950/70 bg-[#06101b] p-3 text-xs leading-relaxed text-blue-100/60">
             <Check className="mt-0.5 size-4 shrink-0 text-emerald-400" />
             <p>Após a aprovação, o histórico e o Profit registram automaticamente o saque líquido projetado na Meta Geral, com o split e o teto da mesa quando aplicável. O valor é guardado no histórico da operação para não mudar ao editar metas futuras.</p>
