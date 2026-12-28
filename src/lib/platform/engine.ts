@@ -1024,7 +1024,7 @@ export function handleStop(s: State, key: AssetKey, realCfd?: number) {
   s.counts.reprovadas++;
   a.attempt = freshAttempt();
   if (key === "ouro" || key === "nasdaq") s.assets[key === "ouro" ? "nasdaq" : "ouro"].attempt = freshAttempt();
-  pushLog(s, { ...(key === "saque2" ? {origemSaque: a.params.ativoReal === "nasdaq" ? "nasdaq" as const : "ouro" as const} : {}), asset: key, day: idx + 1, tipo: "reprovada", delta, saldoApos: s.cfdBalance, bruto: calc.reprova, taxaCobrada, custoCiclo: custoTotalCiclo, proporcaoPropria: deb.proporcaoPropria, custoProprioDia, custoBonusDia: deb.custoBonus, custoProprioCiclo, resultadoReal, custoProprioDia, custoBonusDia: deb.custoBonus, cfdTeorico: teorico, cfdReal: calc.reprova, spread: calc.reprova - teorico, ...prev });
+  pushLog(s, { ...(key === "saque2" ? {origemSaque: a.params.ativoReal === "nasdaq" ? "nasdaq" as const : "ouro" as const} : {}), asset: key, day: idx + 1, tipo: "reprovada", delta, saldoApos: s.cfdBalance, bruto: calc.reprova, taxaCobrada, custoCiclo: custoTotalCiclo, proporcaoPropria: deb.proporcaoPropria, custoProprioDia, custoBonusDia: deb.custoBonus, custoProprioCiclo, resultadoReal, custoProprioDia, custoBonusDia: deb.custoBonus, reparadoResultadoReprovacao: true, cfdTeorico: teorico, cfdReal: calc.reprova, spread: calc.reprova - teorico, ...prev });
 }
 
 export function undoLast(s: State) {
