@@ -41,12 +41,6 @@ async function hashEmail(email: string): Promise<string> {
 const signupSchema = z.object({
   full_name: z.string().trim().min(3, "Informe o nome completo").max(120),
   phone: z.string().refine((v) => onlyDigits(v).length >= 10 && onlyDigits(v).length <= 13, "Telefone inválido"),
-  birth_date: z.string().refine((v) => {
-    const d = new Date(v);
-    if (isNaN(d.getTime())) return false;
-    const age = (Date.now() - d.getTime()) / (365.25 * 864e5);
-    return age >= 18 && age < 120;
-  }, "É preciso ter 18 anos ou mais"),
   email: z.string().trim().email("E-mail inválido").max(255),
   password: z.string().min(8, "A senha precisa ter ao menos 8 caracteres").max(72),
 });
@@ -440,7 +434,6 @@ function AuthPage() {
                 <>
                   <Field name="full_name" label="Nome completo" autoComplete="name" />
                   <Field name="phone" label="Telefone / WhatsApp" type="tel" placeholder="(11) 99999-9999" autoComplete="tel" />
-                  <Field name="birth_date" label="Data de nascimento" type="date" />
                 </>
               )}
               <Field
@@ -471,7 +464,6 @@ function AuthPage() {
                   {loading ? "Aguarde..." : "Entrar com biometria"}
                 </Button>
               )}
-              {mode === "signup" && <p className="text-xs leading-relaxed text-slate-400">Por segurança, a plataforma registra uma credencial de navegador e informações técnicas mínimas do dispositivo. Cada cadastro permite um computador e um celular autorizados; trocas exigem aprovação do administrador.</p>}
             </form>
 
             {mode === "login" && showPasskeySetup && (
