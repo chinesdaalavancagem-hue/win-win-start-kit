@@ -1112,8 +1112,13 @@ export function historicoTotals(s: State) {
     const resultado = resultadoHistoricoCiclo(s, e);
     return resultado === null ? total : total + resultado;
   }, 0);
-  const resultadoReal = ciclos.reduce((total, e) =>
-    total + (typeof e.resultadoReal === "number" && Number.isFinite(e.resultadoReal) ? e.resultadoReal : 0), 0);
+  const resultadoReal = ciclos.reduce((total, e) => {
+    if (e.tipo === "reprovada") {
+      const corrigido = resultadoHistoricoCiclo(s, e);
+      return total + (corrigido !== null ? corrigido : 0);
+    }
+    return total + (typeof e.resultadoReal === "number" && Number.isFinite(e.resultadoReal) ? e.resultadoReal : 0);
+  }, 0);
   // Um Profit pertence ao ciclo encerrado seguinte; não pode ser somado
   // novamente por fora do custoProprioCiclo do fechamento.
   const profitsAbertos = s.log.filter(e => e.tipo === "profit" &&
