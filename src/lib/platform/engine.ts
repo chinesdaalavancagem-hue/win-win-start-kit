@@ -118,6 +118,8 @@ export interface LogEntry {
   revisadoEm?: number;
   /** Marca a reconstrução do rateio próprio/bônus a partir dos snapshots da operação. */
   reparadoCustoRegistrado?: boolean;
+  /** Marca o ajuste do resultado de reprovação para descontar somente o custo próprio. */
+  reparadoResultadoReprovacao?: boolean;
   /** Compatibilidade com a correção antiga de valores positivos. */
   reparadoCustoPositivo?: boolean;
   id: number; ts: number; asset: AssetKey; day: number; tipo: "profit" | "aprovada" | "reprovada"; delta: number; saldoApos: number;
@@ -575,6 +577,15 @@ export function normalizeState(p: any): State {
       const campos = ["numero", "saldoAntes", "saldoDepois", "bruto", "liquido", "resultadoAcumulado", "divida", "forexProprio", "forexBonus", "bonusUtilizado", "bonusCap"];
       if (!c || !["ouro", "nasdaq"].includes(c.origem) || !campos.every(k => Number.isFinite(c[k])) || !Number.isInteger(c.numero) || c.numero < 2) delete e.continuacaoSaque;
     }
+    // Corrige registros antigos de reprovação: o bônus recuperado vira dinheiro
+    // sacável, portanto não deve ser descontado do resultado líquido do usuário.
+    if (e.tipo === "reprovada" && e.reparadoResultadoReprovacao !== true &&
+        typeof e.bruto === "number" && Number.isFinite(e.bruto) &&
+        typeof e.custoProprioCiclo === "number" && Number.isFinite(e.custoProprioCiclo)) {
+      if (e.day === 1) e.custoProprioCiclo += Math.max(0, Number(e.taxaCobrada) || 0);
+      e.resultadoReal = Math.round((e.bruto - Math.max(0, e.custoProprioCiclo)) * 100) / 100;
+      e.reparadoResultadoReprovacao = true;
+    }
   }
   if (typeof p.cfdBalance !== "number") p.cfdBalance = 0;
   if (!Number.isFinite(p.forexSaldoReal)) p.forexSaldoReal = ASSETS.reduce((v, k) => v + Math.max(0, p.assets[k].bonus.deposito || 0), 0);
@@ -1003,13 +1014,17 @@ export function handleStop(s: State, key: AssetKey, realCfd?: number) {
   if (calc.reprova >= 0) a.bonus.deposito = (a.bonus.deposito || 0) + calc.reprova;
   atualizarSaldoReal(s, calc.reprova);
   const custoProprioDia = deb.custoProprio;
-  const resultadoReal = calc.reprova - custoTotalCiclo;
+  // Resultado financeiro após reprovação desconta somente o capital próprio:
+  // custos próprios acumulados nos profits + custo próprio da liquidação atual
+  // + taxa da mesa (já acumulada nos profits anteriores, se houver).
+  const custoProprioCiclo = prev.prevCustoProprioAcumulado + custoProprioDia + (idx === 0 ? taxaCobrada : 0);
+  const resultadoReal = calc.reprova - custoProprioCiclo;
   s.cfdBalance += delta;
   s.totalGasto += taxaCobrada;
   s.counts.reprovadas++;
   a.attempt = freshAttempt();
   if (key === "ouro" || key === "nasdaq") s.assets[key === "ouro" ? "nasdaq" : "ouro"].attempt = freshAttempt();
-  pushLog(s, { ...(key === "saque2" ? {origemSaque: a.params.ativoReal === "nasdaq" ? "nasdaq" as const : "ouro" as const} : {}), asset: key, day: idx + 1, tipo: "reprovada", delta, saldoApos: s.cfdBalance, bruto: calc.reprova, taxaCobrada, custoCiclo: custoTotalCiclo, proporcaoPropria: deb.proporcaoPropria, custoProprioDia, custoBonusDia: deb.custoBonus, custoProprioCiclo: prev.prevCustoProprioAcumulado + custoProprioDia, resultadoReal, cfdTeorico: teorico, cfdReal: calc.reprova, spread: calc.reprova - teorico, ...prev });
+  pushLog(s, { ...(key === "saque2" ? {origemSaque: a.params.ativoReal === "nasdaq" ? "nasdaq" as const : "ouro" as const} : {}), asset: key, day: idx + 1, tipo: "reprovada", delta, saldoApos: s.cfdBalance, bruto: calc.reprova, taxaCobrada, custoCiclo: custoTotalCiclo, proporcaoPropria: deb.proporcaoPropria, custoProprioDia, custoBonusDia: deb.custoBonus, custoProprioCiclo, resultadoReal, custoProprioDia, custoBonusDia: deb.custoBonus, cfdTeorico: teorico, cfdReal: calc.reprova, spread: calc.reprova - teorico, ...prev });
 }
 
 export function undoLast(s: State) {
