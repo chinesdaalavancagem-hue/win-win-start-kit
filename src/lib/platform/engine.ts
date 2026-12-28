@@ -726,16 +726,11 @@ export function custosReaisCiclo(log: LogEntry[], key: AssetKey): Record<number,
   const custos: Record<number, number> = {};
   for (const evento of log.slice(ultimoFechamento + 1)) {
     if (!ativos.includes(evento.asset) || evento.tipo !== "profit" || !Number.isFinite(evento.cfdReal)) continue;
-    // A dívida a recuperar considera somente o custo próprio, nunca a parcela
-    // consumida do bônus. custoProprioDia já inclui a taxa da mesa.
+    // A dívida da estratégia considera a perda CFD integral, mesmo quando parte
+    // dela foi coberta pelo bônus, e soma a taxa da mesa cobrada no dia.
+    const perdaCfd = Math.abs(Number(evento.cfdReal));
     const taxaMesa = Math.max(0, Number(evento.taxaCobrada) || 0);
-    const custoProprioDia = Number(evento.custoProprioDia);
-    const proporcaoPropria = Number(evento.proporcaoPropria);
-    const custoProprio = Number.isFinite(custoProprioDia)
-      ? Math.max(0, custoProprioDia)
-      : Math.abs(Number(evento.cfdReal)) * (Number.isFinite(proporcaoPropria)
-        ? Math.max(0, Math.min(1, proporcaoPropria)) : 1) + taxaMesa;
-    custos[evento.day - 1] = (custos[evento.day - 1] ?? 0) + custoProprio;
+    custos[evento.day - 1] = (custos[evento.day - 1] ?? 0) + perdaCfd + taxaMesa;
   }
   return custos;
 }
@@ -979,8 +974,8 @@ export function handleProfit(s: State, key: AssetKey, realCfd?: number) {
   pushLog(s, { ...(continuacao ? {origemSaque: continuacao.origemKey, resultadoMesa} : {}), ...(registroSaque ? {continuacaoSaque: registroSaque} : {}), asset: key, day: idx + 1, tipo, delta, saldoApos: s.cfdBalance, custoDia: calc.custoSePassar, custoCiclo: cicloCusto, taxaCobrada, saque, proporcaoPropria, custoProprioDia, custoBonusDia: custoBonusCfd, custoProprioCiclo: isLast ? custoProprioAcumulado : null, resultadoReal, cfdTeorico: teorico, cfdReal: calc.custoSePassar, spread: Math.abs(teorico) - Math.abs(calc.custoSePassar), ...prev });
 
   // Ao avançar por Profit, recalcula automaticamente os lotes dos dias restantes.
-  // A nova dívida considera apenas o custo próprio já realizado, incluindo a
-  // taxa da mesa, sem cobrar novamente a parcela absorvida pelo bônus.
+  // A nova dívida inclui a taxa inicial e a perda CFD integral já realizada,
+  // independentemente de ela ter sido paga com saldo próprio ou bônus.
   if (!isLast && a.params.lucroDesejado > 0) {
     const custosRealizados = custosReaisCiclo(s.log, key);
     const recalculo = ajustarLotesParaLucro(a, key, a.params.lucroDesejado, custosRealizados);
