@@ -1014,11 +1014,19 @@ export function handleStop(s: State, key: AssetKey, realCfd?: number) {
   if (calc.reprova >= 0) a.bonus.deposito = (a.bonus.deposito || 0) + calc.reprova;
   atualizarSaldoReal(s, calc.reprova);
   const custoProprioDia = deb.custoProprio;
-  // Resultado financeiro após reprovação desconta somente o capital próprio:
-  // custos próprios acumulados nos profits + custo próprio da liquidação atual
-  // + taxa da mesa (já acumulada nos profits anteriores, se houver).
-  const custoProprioCiclo = prev.prevCustoProprioAcumulado + custoProprioDia + (idx === 0 ? taxaCobrada : 0);
-  const resultadoReal = calc.reprova - custoProprioCiclo;
+  // Reconstrói o custo próprio do ciclo pelos lançamentos deste ciclo.
+  // O acumulador da tentativa pode estar desatualizado em dados legados/reparados.
+  const ultimoFechamento = [...s.log].reverse().find(e =>
+    e.asset === key && (e.tipo === "aprovada" || e.tipo === "reprovada"));
+  const profitsDoCiclo = s.log.filter(e =>
+    e.asset === key && e.tipo === "profit" &&
+    (!ultimoFechamento || e.id > ultimoFechamento.id));
+  const custoProprioAnterior = profitsDoCiclo.reduce((total, e) =>
+    total + (typeof e.custoProprioDia === "number" && Number.isFinite(e.custoProprioDia)
+      ? Math.max(0, e.custoProprioDia) : 0), 0);
+  const taxaInicialAindaNaoRegistrada = profitsDoCiclo.length === 0 && idx === 0 ? taxaCobrada : 0;
+  const custoProprioCiclo = custoProprioAnterior + custoProprioDia + taxaInicialAindaNaoRegistrada;
+  const resultadoReal = Math.round((calc.reprova - custoProprioCiclo) * 100) / 100;
   s.cfdBalance += delta;
   s.totalGasto += taxaCobrada;
   s.counts.reprovadas++;
@@ -1085,12 +1093,31 @@ export function historicoTotals(s: State) {
   }, 0);
   const resultadoReal = ciclos.reduce((total, e) =>
     total + (typeof e.resultadoReal === "number" && Number.isFinite(e.resultadoReal) ? e.resultadoReal : 0), 0);
-  // Dias avançados durante o ciclo ainda aberto contam também; ciclos encerrados
-  // usam custoProprioCiclo (que já inclui seus dias) para evitar dupla contagem.
-  const custoProprioDiasAbertos = s.log.filter((e) => e.tipo === "profit").reduce((total, e) =>
-    total + (typeof e.custoProprioDia === "number" && Number.isFinite(e.custoProprioDia) ? Math.max(0, e.custoProprioDia) : 0), 0);
-  const custoProprio = custoProprioDiasAbertos + ciclos.reduce((total, e) =>
-    total + (typeof e.custoProprioCiclo === "number" && Number.isFinite(e.custoProprioCiclo) ? Math.max(0, e.custoProprioCiclo) : 0), 0);
+  // Um Profit pertence ao ciclo encerrado seguinte; não pode ser somado
+  // novamente por fora do custoProprioCiclo do fechamento.
+  const profitsAbertos = s.log.filter(e => e.tipo === "profit" &&
+    !s.log.some(f => f.asset === e.asset &&
+      (f.tipo === "aprovada" || f.tipo === "reprovada") && f.id > e.id));
+  const custoProprioDiasAbertos = profitsAbertos.reduce((total, e) =>
+    total + (typeof e.custoProprioDia === "number" && Number.isFinite(e.custoProprioDia)
+      ? Math.max(0, e.custoProprioDia) : 0), 0);
+  const custoProprio = custoProprioDiasAbertos + ciclos.reduce((total, e) => {
+    const fechamentoAnterior = [...s.log].reverse().find(f =>
+      f.asset === e.asset && (f.tipo === "aprovada" || f.tipo === "reprovada") && f.id < e.id);
+    const profitsDoCiclo = s.log.filter(p => p.asset === e.asset && p.tipo === "profit" &&
+      (!fechamentoAnterior || p.id > fechamentoAnterior.id) && p.id < e.id);
+    const custoDosProfits = profitsDoCiclo.reduce((soma, p) =>
+      soma + (typeof p.custoProprioDia === "number" && Number.isFinite(p.custoProprioDia)
+        ? Math.max(0, p.custoProprioDia) : 0), 0);
+    const custoFechamento = typeof e.custoProprioDia === "number" && Number.isFinite(e.custoProprioDia)
+      ? Math.max(0, e.custoProprioDia) : 0;
+    const taxaInicial = profitsDoCiclo.length === 0 && e.day === 1 && Number.isFinite(e.taxaCobrada)
+      ? Math.max(0, e.taxaCobrada) : 0;
+    const custoCalculado = custoDosProfits + custoFechamento + taxaInicial;
+    const custoRegistrado = typeof e.custoProprioCiclo === "number" && Number.isFinite(e.custoProprioCiclo)
+      ? Math.max(0, e.custoProprioCiclo) : 0;
+    return total + (profitsDoCiclo.length || typeof e.custoProprioDia === "number" ? custoCalculado : custoRegistrado);
+  }, 0);
   return { profit, resultadoReal, custoProprio };
 }
 
