@@ -1069,6 +1069,27 @@ export function tipoLabel(tipo: string, asset: string) {
  * descontando o custo próprio histórico. Antes da confirmação, mantém a projeção gravada.
  */
 export function resultadoHistoricoCiclo(s: State, fechamento: LogEntry, custoProprio = fechamento.custoProprioCiclo): number | null {
+  if (fechamento.tipo === "reprovada") {
+    // Recalcula reprovação com o bruto recebido menos o custo próprio real
+    // dos Profits deste ciclo e o custo próprio da liquidação final.
+    const anterior = [...s.log].reverse().find(e =>
+      e.asset === fechamento.asset && e.id < fechamento.id &&
+      (e.tipo === "aprovada" || e.tipo === "reprovada"));
+    const profits = s.log.filter(e => e.asset === fechamento.asset && e.tipo === "profit" &&
+      (!anterior || e.id > anterior.id) && e.id < fechamento.id);
+    const custoAnterior = profits.reduce((total, e) =>
+      total + (typeof e.custoProprioDia === "number" && Number.isFinite(e.custoProprioDia)
+        ? Math.max(0, e.custoProprioDia) : 0), 0);
+    const custoFinal = typeof fechamento.custoProprioDia === "number" && Number.isFinite(fechamento.custoProprioDia)
+      ? Math.max(0, fechamento.custoProprioDia) : 0;
+    const taxaInicial = profits.length === 0 && fechamento.day === 1 && Number.isFinite(fechamento.taxaCobrada)
+      ? Math.max(0, fechamento.taxaCobrada) : 0;
+    const bruto = typeof fechamento.bruto === "number" && Number.isFinite(fechamento.bruto)
+      ? fechamento.bruto : null;
+    if (bruto !== null) return Math.round((bruto - custoAnterior - custoFinal - taxaInicial) * 100) / 100;
+    return typeof fechamento.resultadoReal === "number" && Number.isFinite(fechamento.resultadoReal)
+      ? fechamento.resultadoReal : null;
+  }
   if (fechamento.tipo !== "aprovada") {
     return typeof fechamento.resultadoReal === "number" && Number.isFinite(fechamento.resultadoReal) ? fechamento.resultadoReal : null;
   }
