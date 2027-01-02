@@ -1,5 +1,3 @@
-import { CarteiraPessoal } from "./CarteiraPessoal";
-import { normalizarCarteira, type Carteira } from "@/lib/platform/carteira";
 import { RevisarBanca } from "./RevisarBanca";
 import type { Banca } from "@/lib/platform/bancas";
 import type { State } from "@/lib/platform/engine";
@@ -18,7 +16,6 @@ import { extrairDocumentoBackup, mesclarBackup } from "@/lib/platform/importar-b
 import { mesclarPresets } from "@/lib/platform/presets";
 
 export function Bancas({ load, save, isAdmin, onPublishOfficial, onSignOut }: { onPublishOfficial?: () => void; onSignOut?: () => void; load: () => Promise<string | null>; save: (v: string) => Promise<boolean>; isAdmin: boolean }) {
-  const [carteiraAberta, setCarteiraAberta] = useState(false);
   const [grupos, setGrupos] = useState<Record<string, number>>({});
   const [doc, setDoc] = useState<BancasDoc | null>(null);
   const [revisao, setRevisao] = useState<Banca | null>(null);
@@ -215,22 +212,6 @@ export function Bancas({ load, save, isAdmin, onPublishOfficial, onSignOut }: { 
     if (!ok || docRef.current !== atual) return false;
     docRef.current = next; setDoc(next); setRevisionKey(k=>k+1);
     return true;
-  }
-
-  async function salvarCarteira(carteira: Carteira) {
-    await pendingSave.current.catch(() => false);
-    const current = docRef.current;
-    if (!current) return false;
-    const next = {...current, carteira};
-    const ok = await persist(next).catch(() => false);
-    if (!ok && docRef.current === next) {docRef.current = current; setDoc(current);}
-    return ok;
-  }
-
-  function baixarBackup() {
-    const current = docRef.current; if (!current) return;
-    const url = URL.createObjectURL(new Blob([JSON.stringify(current, null, 2)], {type:'application/json'}));
-    const a = document.createElement('a'); a.href = url; a.download = `win-or-win-backup-${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(url);
   }
 
   async function importarBackup(file: File, input: HTMLInputElement) {
@@ -457,10 +438,8 @@ export function Bancas({ load, save, isAdmin, onPublishOfficial, onSignOut }: { 
         </section>
       )}
 
-      {carteiraAberta && <CarteiraPessoal value={normalizarCarteira(doc.carteira)} bancas={doc.bancas} mesas={mesasDisponiveis} onSave={salvarCarteira} onClose={() => setCarteiraAberta(false)} onBackup={baixarBackup} saldoForex={forexDoDocumento(doc).forexSaldoReal ?? 0} />}
-      {!ativa && <Button variant="outline" className="mx-auto mt-4" onClick={() => setCarteiraAberta(true)}>Carteira pessoal</Button>}
       {revisao && <RevisarBanca banca={revisao} onClose={() => setRevisao(null)} onSave={salvarRevisao} />}
-      {ativa ? <Platform onOpenCarteira={() => setCarteiraAberta(true)} {...(onPublishOfficial ? { onPublishOfficial } : {})} {...(onSignOut ? { onSignOut } : {})} mesasDisponiveis={mesasDisponiveis} key={`${ativa.id}-${revisionKey}`} load={loadActive} save={saveActive} isAdmin={isAdmin} officialAcceptedAt={ativa.officialAcceptedAt ?? null} allBancas={bancasDaMesa} bancasGlobais={doc.bancas} bancaAtivaId={ativa.id} contaMesa={ativa.contaMesa ?? ativa.challengeAccount?.account_external_id} podeDesfazerForex={podeDesfazerForex} mesaAtiva={mesa} onMesaChange={escolherMesa} /> : <section className="mx-auto my-10 max-w-lg rounded-xl border border-amber-800/60 bg-[#081321] p-5 text-center text-slate-200"><h3 className="font-bold">Nenhuma banca cadastrada na {(mesasDisponiveis[mesa]?.nome ?? "Mesa personalizada")}</h3><p className="mt-2 text-sm text-slate-400">As bancas das outras mesas permanecem preservadas. Crie uma banca nesta mesa para começar.</p><Button type="button" className="mt-3" onClick={() => setPainel(true)}>Cadastrar banca</Button></section>}
+      {ativa ? <Platform {...(onPublishOfficial ? { onPublishOfficial } : {})} {...(onSignOut ? { onSignOut } : {})} mesasDisponiveis={mesasDisponiveis} key={`${ativa.id}-${revisionKey}`} load={loadActive} save={saveActive} isAdmin={isAdmin} officialAcceptedAt={ativa.officialAcceptedAt ?? null} allBancas={bancasDaMesa} bancasGlobais={doc.bancas} bancaAtivaId={ativa.id} contaMesa={ativa.contaMesa ?? ativa.challengeAccount?.account_external_id} podeDesfazerForex={podeDesfazerForex} mesaAtiva={mesa} onMesaChange={escolherMesa} /> : <section className="mx-auto my-10 max-w-lg rounded-xl border border-amber-800/60 bg-[#081321] p-5 text-center text-slate-200"><h3 className="font-bold">Nenhuma banca cadastrada na {(mesasDisponiveis[mesa]?.nome ?? "Mesa personalizada")}</h3><p className="mt-2 text-sm text-slate-400">As bancas das outras mesas permanecem preservadas. Crie uma banca nesta mesa para começar.</p><Button type="button" className="mt-3" onClick={() => setPainel(true)}>Cadastrar banca</Button></section>}
     </div>
   );
 }
