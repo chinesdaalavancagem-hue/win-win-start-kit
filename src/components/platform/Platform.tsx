@@ -1,15 +1,13 @@
 import { SimulacaoFuturos } from "./SimulacaoFuturos";
 import { CockpitOverview } from "./CockpitOverview";
 import { HistoricoSaques } from "./HistoricoSaques";
-import { MovimentacoesMesa } from "./MovimentacoesMesa";
 import type { Banca } from "@/lib/platform/bancas";
 import { calcularCoberturaSimultanea } from "@/lib/platform/caixa-consolidado";
 import { createPortal } from "react-dom";
-import { Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { Undo2, FileText, Layers, Target, TrendingUp, ShieldCheck, Wallet, ChevronRight, Crosshair, Calculator, Check, ChartNoAxesCombined, Landmark, History, Menu, X, SlidersHorizontal, Gift, CircleDollarSign, ChartPie, Building2, LogOut, Sparkles, UserCheck, Send, ScrollText, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Undo2, FileText, Layers, Target, TrendingUp, ShieldCheck, Wallet, ChevronRight, Crosshair, Calculator, Check, ChartNoAxesCombined, Landmark, History, Menu, X, SlidersHorizontal, Gift, CircleDollarSign, ChartPie, Building2, LogOut, UserCheck, Send, ScrollText, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { applyOfficialParams, buildOfficialParams, isOfficialParams } from "@/lib/platform/official-params";
 import { applyPreset, capturePreset, isStrategyPreset, PRESET_LABELS, type PresetSlot } from "@/lib/platform/presets";
@@ -19,7 +17,7 @@ import {
   ajustarLotesParaLucro, historicoTotals, isValidState, normalizeState, sincronizarParametros, definirAlavancagem, parseNum, parseValorFinanceiro, parseResultadoCfd, custosReaisCiclo, podeDesfazerUltimaOperacao, indiceCompartilhadoMesa, projetarZeragemBonus, reiniciarCicloBonus, resetBonus, tipoLabel, undoLast, limparHistorico,
 } from "@/lib/platform/engine";
 
-type Section = "operacoes" | "parametros" | "bonus" | "aporte" | "caixa" | "meta" | "simulacao" | "movimentacoes";
+type Section = "operacoes" | "parametros" | "bonus" | "aporte" | "caixa" | "meta" | "simulacao";
 type Sync = { mode: "ok" | "busy" | "err"; text: string };
 
 const TABS: { key: TabKey; label: string; dot: string }[] = [
@@ -31,7 +29,7 @@ const TABS: { key: TabKey; label: string; dot: string }[] = [
 const ASSET_NAME: Record<AssetKey, string> = { nasdaq: "NASDAQ", ouro: "GOLD", saque2: "SAQUE 2" };
 const rotuloDia = (asset: Asset, key: AssetKey, indice: number) => { const avaliacao = diasAvaliacaoAtivo(asset, key); return `D${indice < avaliacao ? indice + 1 : indice - avaliacao + 1} ${indice < avaliacao ? "Avaliação" : "Financiada"}`; };
 
-export function Platform({ onOpenCarteira, onPublishOfficial, onSignOut, mesasDisponiveis = MESAS_FUTUROS, load, save, isAdmin, officialAcceptedAt, allBancas, bancasGlobais, bancaAtivaId, contaMesa, podeDesfazerForex = true, mesaAtiva = "tradefive", onMesaChange = () => {} }: { onOpenCarteira?: () => void; onPublishOfficial?: () => void; onSignOut?: () => void; mesasDisponiveis?: typeof MESAS_FUTUROS; load: () => Promise<string | null>; save: (v: string, acceptedAt?: string) => Promise<boolean>; isAdmin: boolean; officialAcceptedAt: string | null; allBancas?: Banca[]; bancasGlobais?: Banca[] | undefined; bancaAtivaId?: string | undefined; contaMesa?: string | undefined; podeDesfazerForex?: boolean; mesaAtiva?: MesaFuturos; onMesaChange?: (mesa: MesaFuturos) => void }) {
+export function Platform({ onPublishOfficial, onSignOut, mesasDisponiveis = MESAS_FUTUROS, load, save, isAdmin, officialAcceptedAt, allBancas, bancasGlobais, bancaAtivaId, contaMesa, podeDesfazerForex = true, mesaAtiva = "tradefive", onMesaChange = () => {} }: { onPublishOfficial?: () => void; onSignOut?: () => void; mesasDisponiveis?: typeof MESAS_FUTUROS; load: () => Promise<string | null>; save: (v: string, acceptedAt?: string) => Promise<boolean>; isAdmin: boolean; officialAcceptedAt: string | null; allBancas?: Banca[]; bancasGlobais?: Banca[] | undefined; bancaAtivaId?: string | undefined; contaMesa?: string | undefined; podeDesfazerForex?: boolean; mesaAtiva?: MesaFuturos; onMesaChange?: (mesa: MesaFuturos) => void }) {
   const catalogoMesas = mesasDisponiveis ?? MESAS_FUTUROS;
   const [state, setState] = useState<State | null>(null);
   const [section, setSection] = useState<Section>("operacoes");
@@ -119,7 +117,6 @@ export function Platform({ onOpenCarteira, onPublishOfficial, onSignOut, mesasDi
     ["caixa", "Caixa do ciclo"],
     ["meta", "Meta geral"],
     ["simulacao", "Simulação"],
-    ["movimentacoes", "Movimentações da Mesa"],
   ];
 
 
@@ -169,16 +166,15 @@ export function Platform({ onOpenCarteira, onPublishOfficial, onSignOut, mesasDi
           </div>
           <div><p className={cn("mb-2 px-2 text-[10px] font-bold tracking-[.18em] text-slate-500", desktopCollapsed && "lg:sr-only")}>GESTÃO</p>
             {sections.map(([k, label]) => {
-              const icons: Record<Section, typeof Target> = { operacoes: Crosshair, parametros: SlidersHorizontal, bonus: Gift, aporte: Layers, caixa: Wallet, meta: Target, simulacao: Calculator, movimentacoes: ScrollText };
+              const icons: Record<Section, typeof Target> = { operacoes: Crosshair, parametros: SlidersHorizontal, bonus: Gift, aporte: Layers, caixa: Wallet, meta: Target, simulacao: Calculator };
               const Icon = icons[k];
-              const colors: Record<Section, string> = { operacoes: "text-cyan-400", parametros: "text-sky-400", bonus: "text-emerald-400", aporte: "text-violet-400", caixa: "text-amber-400", meta: "text-rose-400", simulacao: "text-indigo-300", movimentacoes: "text-teal-300" };
+              const colors: Record<Section, string> = { operacoes: "text-cyan-400", parametros: "text-sky-400", bonus: "text-emerald-400", aporte: "text-violet-400", caixa: "text-amber-400", meta: "text-rose-400", simulacao: "text-indigo-300" };
               return <button key={k} type="button" title={label} aria-pressed={tab !== "historico" && section === k} onClick={() => { setSection(k); if (tab === "historico") mutate(s => { s.activeTab = "ouro"; }); setMobileMenuOpen(false); }} className={cn("mb-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors", tab !== "historico" && section === k ? "border border-cyan-500/50 bg-cyan-700/20 font-semibold text-cyan-200" : "text-slate-300 hover:bg-blue-950")}><Icon className={cn("size-[18px] shrink-0", colors[k])} /><span className={cn(desktopCollapsed && "lg:sr-only")}>{label}</span></button>;
             })}
             <button type="button" title="Escolher mesa" aria-expanded={mostrarMesas} onClick={() => { setMostrarMesas(true); setMobileMenuOpen(false); }} className="mb-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-amber-200 hover:bg-amber-950/30"><Building2 className="size-[18px] shrink-0 text-amber-400" /><span className={cn(desktopCollapsed && "lg:sr-only")}>Escolher mesa</span></button>
-            {onOpenCarteira && <button type="button" title="Carteira pessoal" onClick={() => { onOpenCarteira(); setMobileMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-slate-300 hover:bg-blue-950"><Wallet className="size-[18px] shrink-0 text-emerald-300" /><span className={cn(desktopCollapsed && "lg:sr-only")}>Carteira pessoal</span></button>}
           </div>
           <div><p className={cn("mb-2 px-2 text-[10px] font-bold tracking-[.18em] text-slate-500", desktopCollapsed && "lg:sr-only")}>ADMINISTRAÇÃO</p>
-            {([{to:"/integracao",label:"Integração",icon:Layers,color:"text-sky-400"},{to:"/analise-ia",label:"Análise de IA",icon:Sparkles,color:"text-violet-400"},...(isAdmin ? [{to:"/admin",label:"Aprovar cadastros",icon:UserCheck,color:"text-emerald-400"},{to:"/auditoria",label:"Auditoria",icon:ScrollText,color:"text-amber-400"}] : [])] as const).map(({to,label,icon:Icon,color}) => <Link key={to} to={to as "/integracao" | "/analise-ia" | "/admin" | "/auditoria"} title={label} onClick={() => setMobileMenuOpen(false)} className="mb-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-300 hover:bg-blue-950"><Icon className={cn("size-[18px] shrink-0",color)} /><span className={cn(desktopCollapsed && "lg:sr-only")}>{label}</span></Link>)}
+            {([{to:"/integracao",label:"Integração",icon:Layers,color:"text-sky-400"},...(isAdmin ? [{to:"/admin",label:"Aprovar cadastros",icon:UserCheck,color:"text-emerald-400"},{to:"/auditoria",label:"Auditoria",icon:ScrollText,color:"text-amber-400"}] : [])] as const).map(({to,label,icon:Icon,color}) => <a key={to} href={to} title={label} onClick={() => setMobileMenuOpen(false)} className="mb-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-300 hover:bg-blue-950"><Icon className={cn("size-[18px] shrink-0",color)} /><span className={cn(desktopCollapsed && "lg:sr-only")}>{label}</span></a>)}
             {isAdmin && onPublishOfficial && <button type="button" title="Enviar parâmetros" onClick={() => { onPublishOfficial(); setMobileMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-cyan-200 hover:bg-cyan-950/50"><Send className="size-[18px] shrink-0 text-cyan-400" /><span className={cn(desktopCollapsed && "lg:sr-only")}>Enviar parâmetros</span></button>}
           </div>
         </nav>
@@ -225,7 +221,7 @@ export function Platform({ onOpenCarteira, onPublishOfficial, onSignOut, mesasDi
         </Button>
       </div>}
 
-      {section === "simulacao" && tab !== "historico" ? <SimulacaoFuturos spreadGold={state.assets.ouro.params.spreadPontosCfd ?? 0} spreadNasdaq={state.assets.nasdaq.params.spreadPontosCfd ?? 0} /> : section === "movimentacoes" && tab !== "historico" ? <MovimentacoesMesa key={`${bancaAtivaId}:${tab}`} state={state} tab={tab} mutate={mutate} /> : tab === "historico" ? <Historico state={state} mutate={mutate} bancas={allBancas} bancasGlobais={bancasGlobais} mesaAtiva={mesaAtiva} bancaAtivaId={bancaAtivaId} podeDesfazerForex={podeDesfazerForex} /> : (
+      {section === "simulacao" && tab !== "historico" ? <SimulacaoFuturos spreadGold={state.assets.ouro.params.spreadPontosCfd ?? 0} spreadNasdaq={state.assets.nasdaq.params.spreadPontosCfd ?? 0} /> : tab === "historico" ? <Historico state={state} mutate={mutate} bancas={allBancas} bancasGlobais={bancasGlobais} mesaAtiva={mesaAtiva} bancaAtivaId={bancaAtivaId} podeDesfazerForex={podeDesfazerForex} /> : (
         <AssetView key={tab} state={state} mesasDisponiveis={catalogoMesas} bancasGlobais={bancasGlobais} bancaAtivaId={bancaAtivaId} contaMesa={contaMesa} mesaAtiva={mesaAtiva} assetKey={tab} section={section} mutate={mutate} isAdmin={isAdmin} />
       )}
 
